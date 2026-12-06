@@ -1,0 +1,409 @@
+# REC Energy Monitor (ESP32-3248S035)
+
+A wall-mounted energy monitor. A **PZEM-004T v3** meter feeds an **ESP32-3248S035** (3.5" 320x480 touch display). The device shows live readings and pushes them to a server over Wi-Fi.
+
+Wi-Fi, the server address and the device key are **not typed on the device**. A phone app pairs with the ESP32 over Bluetooth LE and sends them, the way a Bardi smart-home device is set up.
+
+```
+  mains ── PZEM-004T v3 ──UART──► ESP32-3248S035 ──Wi-Fi / HTTPS──► your server
+                                       ▲
+                          Bluetooth LE │ (setup only)
+                                  phone app
+```
+
+---
+
+## Status
+
+| Part | Folder | State |
+|---|---|---|
+| Firmware (display UI, PZEM driver, BLE pairing, uploader, offline buffer) | `src/` | Source complete. See "Verification" below. |
+| UI simulator (host-side layout check) | `sim/` | Working. 18 screens x 2 languages, 0 layout problems. |
+| Test server | `server/` | **Not written yet** (empty folder). The API it must serve is specified below. |
+| Mobile app (React Native + Expo, Android) | `app/` | **Not written yet** (empty folder). The pairing protocol it must speak is specified below. |
+
+Because the server and the app do not exist yet, a full end-to-end run is not possible from this repo today. You can already build and flash the firmware, run it with the simulated meter, and look at every screen.
+
+### Verification
+
+- **Layout:** `make -C sim run` renders every screen in English and Indonesian and checks that no widget leaves the display or its parent. Last run: 0 problems.
+- **Firmware build:** not confirmed yet. The last full link hit an IRAM overflow, which was addressed by keeping LVGL in flash (see `platformio.ini`), but the rebuild after that fix was interrupted before it finished. Run `pio run` and confirm it ends with `SUCCESS` before flashing.
+- **Not tested on hardware:** the PZEM pins, the BLE handshake against a real phone, touch orientation and the LED pins. Each is listed under [Known gaps](#known-gaps).
+
+---
+
+## Features
+
+- **Live screen:** active power, voltage, current, frequency, power factor, today and total kWh, a gauge against a configurable power limit.
+- **Trend screen:** energy per hour for today, per day for 7 days, and watts per minute for the last hour.
+- **Settings:** brightness, language (English / Indonesian), device info, reset energy counter, re-pair. Settings are guarded by a 6-digit admin PIN.
+- **Pairing from a phone:** secure BLE session, Wi-Fi scan list, credentials and settings sent in one go, live progress on the device screen, clear errors for a wrong Wi-Fi password and for a rejected device key.
+- **Upload:** HTTPS POST of JSON readings every few seconds with a bearer key.
+- **Offline buffer:** readings that cannot be sent are stored in flash and sent later in batches.
+- **Status LED:** blue pairing, amber joining or offline, green online, red fault.
+- **Portrait only**, kWh only (no cost display), Indonesian and English.
+
+---
+
+## Hardware
+
+| Item | Notes |
+|---|---|
+| ESP32-3248S035 board | ESP32-WROOM, 3.5" 320x480 ST7796 display, GT911 capacitive touch, RGB LED, 4 MB flash |
+| PZEM-004T v3 (one per device) | Modbus RTU, 9600 baud, address `0xF8` ("any address", fine with a single meter) |
+| USB cable | Flashing and serial log |
+
+### Pins used by the firmware
+
+| Function | Pin | Source |
+|---|---|---|
+| TFT SCLK / MOSI / MISO | 14 / 13 / 12 | `platformio.ini` |
+| TFT CS / DC / RST | 15 / 2 / none | `platformio.ini` |
+| Backlight (PWM) | 27 | `platformio.ini`, `src/display.cpp` |
+| Touch SDA / SCL | 33 / 32 | `src/display.cpp` |
+| Touch INT / RST | 21 / 25 | `src/display.cpp` |
+| RGB LED R / G / B (active low) | 4 / 16 / 17 | `src/led.cpp` |
+| **PZEM RX / TX** | **35 / 22** | `src/meter.cpp` |
+
+The display, touch and LED pins come from the sibling project `washable-node`, which uses the same board. **The PZEM pins (IO35 for RX, IO22 for TX) are not verified on this board.** IO35 is input only, which is fine for RX. Check which header pins are actually broken out on your unit and change `PZEM_RX` / `PZEM_TX` in `src/meter.cpp` if needed.
+
+### Wiring the PZEM
+
+```
+PZEM-004T v3            ESP32-3248S035
+  5V   ───────────────  5V
+  GND  ───────────────  GND
+  TX   ──[divider]────  IO35 (RX)
+  RX   ───────────────  IO22 (TX)
+```
+
+The PZEM serial side is a 5 V logic level. Put a resistor divider (for example 10 k and 20 k) or a level shifter on the PZEM TX line before it reaches the ESP32.
+
+> **Mains safety.** The PZEM-004T measures mains voltage and its current coil or shunt sits on the live wire. Wire the mains side with the circuit off, in an enclosure, with correct fusing, or have a qualified person do it. For first tests use the simulated meter (`pio run -e sim`), which needs no mains at all.
+
+---
+
+## Quick start
+
+### 1. Prerequisites
+
+- [PlatformIO](https://platformio.org/) (VS Code extension or CLI)
+- Python 3 is only needed by PlatformIO itself
+- Optional, for the simulator: a C/C++ compiler (`cc`, `c++`) and `make`. On macOS the `sips` tool converts the output to PNG.
+
+### 2. Build and flash
+
+```bash
+pio run                      # real PZEM meter, http:// allowed (for a laptop test server)
+pio run -t upload            # flash over USB
+pio device monitor           # serial log, 115200 baud
+```
+
+Three environments are defined in `platformio.ini`:
+
+| Environment | Command | Meter | Plain `http://` server URL |
+|---|---|---|---|
+| `esp32-3248s035` (default) | `pio run` | real PZEM | allowed |
+| `sim` | `pio run -e sim` | simulated (about 1.2 kW with noise) | allowed |
+| `release` | `pio run -e release` | real PZEM | **refused**, `https://` only |
+
+Use `sim` on a bench with no PZEM and no mains. Use `release` for anything deployed.
+
+The first build downloads the pinned platform (`espressif32@6.12.0`) and the libraries (TFT_eSPI, LVGL 8.3, ArduinoJson). Expect it to take several minutes and a few GB of RAM while linking. If the build is killed (exit code 137), close other apps and run it again.
+
+### 3. First boot
+
+A fresh device has nothing saved, so it starts in **setup mode** and shows the pairing screen: a QR code, the device name (`REC-XXXX`, from the MAC address) and a 6-digit pairing code. Everything after that is done from the phone app.
+
+To start over at any time: Settings, then **Re-pair device** (asks for the PIN). This erases the saved Wi-Fi, device key and site name and restarts in setup mode. Erasing the flash (`pio run -t erase`) does the same.
+
+---
+
+## How it works
+
+### Two boot modes
+
+| Mode | When | What runs |
+|---|---|---|
+| **SETUP** | nothing saved in NVS | Bluetooth LE pairing, screens P1 to P6 |
+| **RUN** | settings saved | Wi-Fi, meter, uploader, screens M1 to M8. The Bluetooth controller memory is released at boot (`esp_bt_controller_mem_release`) so Wi-Fi, TLS and LVGL have the RAM. |
+
+After a successful pairing the device saves the settings and restarts into RUN mode. Bluetooth does not run again until the device is re-paired.
+
+"Continue offline" on the pairing screen skips setup for this session: readings are shown but never sent.
+
+### Screens
+
+| ID | Screen | Notes |
+|---|---|---|
+| P1 | Pair with the REC app | QR, device name, pairing code, 5 minute window, then a new code |
+| P2 | Phone connected | secure link verified, settings arriving (Wi-Fi, key, server, other) |
+| P3 | Connecting | join Wi-Fi, get an IP, reach the server, check the key |
+| P4 | You're connected | summary, Bluetooth off notice, opens the dashboard after 3 s |
+| P5 | Couldn't join Wi-Fi | reason and code, Retry, Back to pairing |
+| P6 | The server said no | device key rejected, how to fix it in the app |
+| M1 | Live | readings, power gauge, status chips. Banners for a meter fault and for offline mode |
+| M2 | Trend | Today, 7 days, last hour |
+| M5 | Settings | brightness, language, links to info, re-pair, reset energy |
+| M6 | Device info | name, site, firmware, chip ID, Wi-Fi, server, meter, queue, uptime, free memory |
+| M7 | Re-pair confirmation | |
+| M8 | PIN keypad | 6 digits, 3 wrong tries lock the keypad for 60 s |
+
+The screen dims to 15 % after 60 s without a touch (not in setup mode).
+
+### Status LED
+
+| Colour | Meaning |
+|---|---|
+| Blue, slow blink | waiting for a phone |
+| Blue, solid | phone connected |
+| Amber, pulsing | joining Wi-Fi |
+| Green | online, uploading |
+| Amber, solid | offline, readings are being buffered |
+| Red, solid | meter not responding for 5 s |
+| Red, 3 flashes then solid | pairing error |
+
+---
+
+## Pairing protocol (what the phone app must implement)
+
+The device uses Espressif's **protocomm** over BLE with **security 1**, plus one custom endpoint named `rec-cfg`.
+
+### Discovery
+
+- Advertised name: `REC-XXXX` (last two MAC bytes in hex).
+- Service UUID: `e1c0ffee-5e1f-4b0a-9c3d-7a1b2c3d4e5f`.
+- The QR code on screen contains this JSON:
+
+```json
+{"ver":"v1","name":"REC-A1B2","pop":"482913","transport":"ble","svc":"e1c0ffee-5e1f-4b0a-9c3d-7a1b2c3d4e5f"}
+```
+
+`pop` is the proof of possession. It is a random 6-digit number, new at every boot of setup mode and every 5 minutes. The pairing code shown under the QR is the same number, so a user without a camera can type it.
+
+### GATT endpoints
+
+Each protocomm endpoint is a characteristic whose Characteristic User Description descriptor (0x2901) holds the endpoint name. Characteristic UUIDs are the service UUID with bytes 12 and 13 replaced by the 16-bit id below.
+
+| Endpoint name | 16-bit id | Purpose |
+|---|---|---|
+| `prov-session` | `0xFF51` | security 1 handshake |
+| `proto-ver` | `0xFF53` | returns the protocol version string `v1.0` |
+| `rec-cfg` | `0xFF54` | custom JSON commands (below) |
+
+Read the descriptors rather than hard-coding UUIDs. Each endpoint is written with a request and read back for the response, as in the ESP-IDF provisioning clients.
+
+### Security 1 handshake (`prov-session`)
+
+1. Client generates an X25519 key pair and sends `SessionCmd0` with its public key.
+2. Device replies with `SessionResp0`: its public key and a 16-byte random.
+3. Both sides compute the X25519 shared secret and XOR it with `SHA-256(pop)`.
+4. AES-256-CTR is initialised with that key and the device random as the initial counter block.
+5. Client encrypts the device public key and sends it as `SessionCmd1.client_verify_data`.
+6. Device replies with `SessionResp1.device_verify_data`. Decrypting it must give the client public key. If it does not, the pop is wrong and the session is closed.
+
+After this, every write and read on `rec-cfg` is AES-CTR encrypted with the running keystream.
+
+Protobuf field numbers used: `SessionData` (`sec_ver` = 2, `sec1` = 11), `Sec1Payload` (`msg` = 1, `sc0` = 20, `sr0` = 21, `sc1` = 22, `sr1` = 23), `SessionCmd0.client_pubkey` = 1, `SessionResp0` (`status` = 1, `device_pubkey` = 2, `device_random` = 3), `SessionCmd1.client_verify_data` = 2, `SessionResp1` (`status` = 1, `device_verify_data` = 3).
+
+### `rec-cfg` commands
+
+Each request is a JSON object with a `cmd` field. Each response is a JSON object.
+
+| `cmd` | Request fields | Response |
+|---|---|---|
+| `hello` | `phone` (name shown on the device) | `{"ok":true,"name":"REC-A1B2","fw":"0.1.0","v":1}` |
+| `scan` | none | `{"ok":true}`. Starts an async Wi-Fi scan. |
+| `scan_result` | none | `{"done":true,"nets":[{"ssid":"Home","rssi":-52,"enc":1}]}`. Up to 12 networks. Poll until `done`. |
+| `set` | see below | `{"ok":true}` or `{"ok":false,"err":"..."}` |
+| `status` | none | see below |
+| `commit` | none | `{"ok":true}`. Saves the settings and restarts into RUN mode. |
+| `retry` | none | `{"ok":true}`. Joins again with the same settings. |
+
+`set` fields:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `ssid`, `psk` | `ssid` yes | Wi-Fi network and password |
+| `key` | yes | device key, sent as `Authorization: Bearer <key>` |
+| `url` | yes | server base URL, for example `https://api.example.com/v1` |
+| `site` | no | site name shown on the dashboard |
+| `pin` | no | 6 digits. Stored as a salted SHA-256 hash. Empty means no PIN. |
+| `limit_w` | no | power limit for the gauge, default 4400 |
+| `tz_s` | no | seconds east of UTC, default 25200 (UTC+7) |
+| `interval_s` | no | seconds between uploads, default 5 |
+| `lang` | no | `"en"` or `"id"` |
+| `ts` | no | current Unix time, used to set the clock before NTP answers |
+
+`status` response:
+
+```json
+{"state":"joining","step":2,"err":"","code":"","http":0,"ip":"192.168.1.42","rssi":-58}
+```
+
+| `state` | `step` | Meaning |
+|---|---|---|
+| `idle` | 0 | waiting |
+| `joining` | 0 to 3 | 0 joining Wi-Fi, 1 getting an IP, 2 reaching the server, 3 checking the key |
+| `wifi_fail` | 0 | see `err` and `code`. Send a corrected `set`, or `retry`. |
+| `key_fail` | 3 | server answered 401 or 403 (or did not answer). See `http` and `err`. |
+| `online` | 4 | all checks passed. Send `commit`. |
+
+### Typical sequence
+
+```
+phone                                   device
+  │── connect, security 1 handshake ──►│  P1 -> P2
+  │── hello {phone}                  ──►│
+  │── scan / scan_result (poll)      ──►│
+  │── set {ssid, psk, key, url, ...} ──►│  device shows what it received
+  │── status (poll every 1 s)        ──►│  P3: step 0..3
+  │◄─ state: online                     │  P4
+  │── commit                         ──►│  saves, restarts, Bluetooth off
+```
+
+If the app does not send `commit`, the device saves by itself 10 s after reaching `online`. A pairing session with no command for 2 minutes returns to the QR screen.
+
+Limits worth knowing: Wi-Fi join times out after 20 s, a failed DHCP after 10 s, and the pairing code window is 5 minutes.
+
+---
+
+## Server API (what `server/` must implement)
+
+The base URL is whatever the app sent in `url`. Every request carries `Authorization: Bearer <device key>` and `Content-Type: application/json`.
+
+### `POST {url}/hello`
+
+Called during pairing and again whenever the device reconnects to the server.
+
+```json
+{"id":"REC-A1B2","fw":"0.1.0"}
+```
+
+| Response | Meaning |
+|---|---|
+| `200` with `{"time": 1764200000}` | key accepted. `time` is the current Unix time and is used if NTP is not available yet. |
+| `401` or `403` | key rejected. The device shows screen P6. |
+
+### `POST {url}/readings`
+
+Body is one object, or an array of objects when the device is sending buffered readings (up to 40 per request).
+
+```json
+{"id":"REC-A1B2","ts":1764200000,"v":229.8,"i":5.431,"p":1203.4,"e_wh":142600,"f":50.0,"pf":0.97,"fw":"0.1.0","rssi":-58}
+```
+
+| Field | Unit | Notes |
+|---|---|---|
+| `id` | | device name |
+| `ts` | Unix seconds | `0` if the device clock was not set when the sample was taken |
+| `v` | V | |
+| `i` | A | |
+| `p` | W | active power |
+| `e_wh` | Wh | cumulative energy of the PZEM, resets only when the user resets the counter |
+| `f` | Hz | |
+| `pf` | | power factor, 0 to 1 |
+| `fw` | | firmware version |
+| `rssi` | dBm | Wi-Fi signal, `0` for samples stored while offline |
+
+Any `2xx` response counts as accepted. On any other answer, or no answer, the device keeps the samples and tries again.
+
+The device never uploads invented values: if the meter is not answering, nothing is sent and nothing is stored for that interval.
+
+### Offline buffer
+
+- Stored in SPIFFS (`/buf.bin`, 128 KB partition), 24 bytes per sample.
+- Up to 3600 samples, about 5 hours at the default 5 s interval.
+- When full, every second sample is dropped, so the whole period is kept at half resolution.
+- Sent oldest first in batches of 40 before the live sample.
+
+---
+
+## Configuration and security
+
+- Settings live in NVS under the namespace `rec`: `ssid`, `psk`, `key`, `url`, `site`, `psalt`, `phash`, `limit`, `tz`, `intv`, `lang`, `bri`, `ok`.
+- The pairing link uses security 1 with a per-session 6-digit pop. Someone within Bluetooth range but without the code cannot complete the handshake.
+- The admin PIN is stored as `SHA-256(salt + pin)` with a random salt, compared in constant time. There is no factory default PIN: it is set from the app during pairing. Three wrong tries lock the keypad for 60 s.
+- HTTPS uses the Mozilla certificate bundle in `data/cert/x509_crt_bundle.bin`, embedded in the firmware at build time.
+- The `release` environment refuses `http://` server URLs. The default environment accepts them so a laptop on the same network can act as the server during development.
+- Wi-Fi password and device key are stored in NVS in plain form. NVS encryption and flash encryption are not enabled.
+
+---
+
+## UI simulator
+
+The whole UI is built with LVGL from `src/ui/ui.cpp`, which has no hardware dependency. `sim/` compiles it for your computer, renders every screen into PNG files and checks that no widget leaves the display or its parent.
+
+```bash
+make -C sim run      # needs the LVGL library that PlatformIO downloaded (run `pio run` once first)
+open sim/out         # one PNG per screen and language, for example en-m1-live.png
+make -C sim clean
+```
+
+The run ends with a line like `18 screens x 2 languages, 0 layout problem(s)`. Run it after every UI change.
+
+Layout rules the UI follows, so the check stays green: columns are flex containers, text labels are single-line with a fixed height and truncate with an ellipsis, and only ASCII is used in the translation table because the built-in LVGL fonts have no typographic dashes or ellipsis.
+
+To add a translation, add an `{English, Indonesian}` pair to `TABLE` in `src/i18n.cpp`. `tr()` falls back to the English text when no pair exists.
+
+---
+
+## Project structure
+
+```
+platformio.ini            environments, pinned platform, LVGL / TFT_eSPI settings, pin defines
+data/cert/                CA bundle embedded for HTTPS
+src/
+  main.cpp                boot modes, UI actions, model sync, dimming, main loop
+  prov.cpp / prov.h       BLE provisioning: protocomm, rec-cfg endpoint, pairing state machine
+  net.cpp / net.h         Wi-Fi supervision, hello, HTTPS/HTTP upload, SPIFFS offline buffer
+  meter.cpp / meter.h     PZEM-004T v3 Modbus driver, simulated meter for -e sim
+  stats.cpp / stats.h     hourly, daily and per-minute energy statistics for the trend screen
+  config_store.cpp        NVS settings, PIN hashing, device name, clock helpers
+  display.cpp / .h        TFT_eSPI + LVGL + GT911 touch, DMA flush, backlight PWM
+  led.cpp / led.h         status LED patterns
+  i18n.cpp / i18n.h       English to Indonesian string table
+  ui/ui.cpp, ui.h         all 12 screens
+  ui/model.h              data the UI reads (UiModel) and callbacks it calls (UiActions)
+sim/                      host-side renderer and layout checker
+server/                   test server (to be written)
+app/                      Expo mobile app (to be written)
+docs/, tools/             reserved
+```
+
+---
+
+## Troubleshooting
+
+| Symptom | Try |
+|---|---|
+| Screen stays white or garbled | In `platformio.ini` swap `-DST7796_DRIVER=1` for `-DILI9488_DRIVER=1` |
+| Colours are inverted or red and blue are swapped | Enable `-DTFT_INVERSION_ON=1` and/or `-DTFT_RGB_ORDER=TFT_BGR` (commented in `platformio.ini`) |
+| Touch is mirrored or rotated | Change `TOUCH_SWAP_XY`, `TOUCH_INVERT_X`, `TOUCH_INVERT_Y` in `src/display.cpp` |
+| LED does nothing or the wrong colour | Check `LED_R/G/B` in `src/led.cpp` (active low) |
+| Link error `iram0_0_seg overflowed` | Do not add `LV_ATTRIBUTE_FAST_MEM=IRAM_ATTR`. Bluetooth and Wi-Fi already use most of the IRAM. |
+| Build killed with exit code 137 | Out of memory while linking. Close other apps and rebuild. |
+| "Meter not responding" | Check wiring and the divider, check `PZEM_RX` / `PZEM_TX`, check the PZEM has mains and 5 V. Use `-e sim` to confirm the rest works. |
+| "Plain http:// is not allowed in this build" | You flashed the `release` environment. Use an `https://` URL or flash the default environment. |
+| P5 "Couldn't join Wi-Fi" | Wrong password (reason 15 or 202) or network out of range (201). The ESP32 only joins 2.4 GHz networks. |
+| P6 "The server said no" | The device key is wrong or revoked. Send it again from the app. |
+| Clock shows `--:--` | The device has no time yet. It takes it from the server `hello` reply or NTP once online. Trend history needs a valid clock. |
+
+---
+
+## Known gaps
+
+- **PZEM pins (IO35 / IO22)** are a best guess for this board. Verify before wiring.
+- **BLE handshake** is implemented against Espressif's protocomm. It has not yet been run against a phone, and the Arduino core in use must expose `protocomm_ble`. If the link step fails on those symbols, switch to the ESP-IDF component or to NimBLE with the same GATT layout.
+- **Server and app** are not written yet (see Status).
+- **Touch calibration and LED pins** were copied from `washable-node` and not re-checked here.
+- No OTA update, no multiple meters per device, no cost or tariff display.
+
+---
+
+## References
+
+- Same board, earlier project: <https://github.com/dviviantoro/washable-node>
+- Design plan (19 boards: pairing, monitoring, flow, sequence, spec, architecture, roadmap): <https://claude.ai/artifact/B343X5HE4qcpwK9dyGFRLP>
+- Espressif unified provisioning and protocomm security 1: ESP-IDF documentation, "Unified Provisioning"
+- PZEM-004T v3 Modbus register map: manufacturer datasheet
