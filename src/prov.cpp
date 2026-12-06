@@ -2,6 +2,7 @@
 #include "app.h"
 #include "net.h"
 #include "led.h"
+#include "meter_profiles.h"
 #include "i18n.h"
 #include "ui/ui.h"
 #include <WiFi.h>
@@ -111,10 +112,23 @@ static esp_err_t rec_cfg(uint32_t, const uint8_t *in, ssize_t inl, uint8_t **out
     c.interval_s = d["interval_s"] | 5;
     c.lang = (strcmp(d["lang"] | "en", "id") == 0) ? 1 : 0;
     c.brightness = 70;
+    // energy meter: optional, defaults to the PZEM. Unknown profile or bad serial settings are refused, not guessed.
+    const char *mkey = d["meter"] | "pzem";
+    const MeterProfile *mp = mp_find(mkey);
+    snprintf(c.meter, sizeof c.meter, "%s", mp ? mkey : "pzem");
+    c.maddr = mp ? (uint8_t)(d["maddr"] | (int)mp->addr_def) : 0xF8;
+    c.mbaud = mp ? (uint32_t)(d["mbaud"] | (int)mp->baud_def) : 9600;
+    c.mpar = mp ? (uint8_t)(d["mpar"] | (int)mp->par_def) : 0;
+    bool baud_ok = c.mbaud == 1200 || c.mbaud == 2400 || c.mbaud == 4800 || c.mbaud == 9600 || c.mbaud == 19200 ||
+                   c.mbaud == 38400 || c.mbaud == 57600 || c.mbaud == 115200;
     const char *pin = d["pin"] | "";
     long ts = d["ts"] | 0L;
     if (!c.ssid[0] || !c.key[0] || !c.url[0]) {
       o["ok"] = false; o["err"] = "ssid, key and url are required";
+    } else if (!mp) {
+      o["ok"] = false; o["err"] = "unknown meter";
+    } else if (c.maddr < 1 || c.maddr > 248 || !baud_ok || c.mpar > 3) {
+      o["ok"] = false; o["err"] = "meter address 1-248, baud 1200-115200, parity 0-3";
     } else if (pin[0] && strlen(pin) != 6) {
       o["ok"] = false; o["err"] = "pin must be 6 digits";
     } else {
@@ -128,6 +142,13 @@ static esp_err_t rec_cfg(uint32_t, const uint8_t *in, ssize_t inl, uint8_t **out
       portEXIT_CRITICAL(&mux);
       have_set = true;
       o["ok"] = true;
+    }
+  } else if (!strcmp(cmd, "meters")) {          // list of supported meters with their default serial settings
+    JsonArray a = o["meters"].to<JsonArray>();
+    for (int i = 0; i < mp_count(); i++) {
+      const MeterProfile *m = mp_at(i);
+      JsonObject e = a.add<JsonObject>();
+      e["key"] = m->key; e["name"] = m->name; e["addr"] = m->addr_def; e["baud"] = m->baud_def; e["par"] = m->par_def;
     }
   } else if (!strcmp(cmd, "status")) {
     o["state"] = rep_state; o["step"] = (int)rep_step; o["err"] = rep_err; o["code"] = rep_code;

@@ -6,6 +6,7 @@ Wi-Fi, the server address and the device key are **not typed on the device**. A 
 
 ```
   mains ── PZEM-004T v3 ──UART──► ESP32-3248S035 ──Wi-Fi / HTTPS──► your server
+  (or an existing meter over RS-485 Modbus RTU: Eastron, Carlo Gavazzi, Lovato, Siemens, ABB)
                                        ▲
                           Bluetooth LE │ (setup only)
                                   phone app
@@ -17,7 +18,8 @@ Wi-Fi, the server address and the device key are **not typed on the device**. A 
 
 | Part | Folder | State |
 |---|---|---|
-| Firmware (display UI, PZEM driver, BLE pairing, uploader, offline buffer) | `src/` | Source complete. See "Verification" below. |
+| Firmware (display UI, meter drivers, BLE pairing, uploader, offline buffer) | `src/` | Source complete. See "Verification" below. |
+| Meter profile tests (host side) | `tools/` | Working. `make -C tools test`, 175 checks. |
 | UI simulator (host-side layout check) | `sim/` | Working. 18 screens x 2 languages, 0 layout problems. |
 | Test server | `server/` | **Not written yet** (empty folder). The API it must serve is specified below. |
 | Mobile app (React Native + Expo, Android) | `app/` | **Not written yet** (empty folder). The pairing protocol it must speak is specified below. |
@@ -27,8 +29,9 @@ Because the server and the app do not exist yet, a full end-to-end run is not po
 ### Verification
 
 - **Layout:** `make -C sim run` renders every screen in English and Indonesian and checks that no widget leaves the display or its parent. Last run: 0 problems.
-- **Firmware build:** not confirmed yet. The last full link hit an IRAM overflow, which was addressed by keeping LVGL in flash (see `platformio.ini`), but the rebuild after that fix was interrupted before it finished. Run `pio run` and confirm it ends with `SUCCESS` before flashing.
-- **Not tested on hardware:** the PZEM pins, the BLE handshake against a real phone, touch orientation and the LED pins. Each is listed under [Known gaps](#known-gaps).
+- **Firmware build:** `pio run` (default environment) builds and links: RAM 20.5 %, flash 72.3 % of the 3 MB app slot (2.27 MB image). Checked 2026-12-06. The BLE provisioning symbols link, but nothing has run on hardware yet.
+- **Meter drivers:** `make -C tools test` checks the Modbus framing, decoding and read plan of every meter profile against the vendors' own example frames and a strict simulated slave. This proves the code matches the manuals, not that a real meter answers.
+- **Not tested on hardware:** every meter (including the PZEM after the driver rewrite), the RS-485 pins, the BLE handshake against a real phone, touch orientation and the LED pins. Each is listed under [Known gaps](#known-gaps).
 
 ---
 
@@ -166,7 +169,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    PZ["PZEM-004T v3"] -- "Modbus RTU, 1 s" --> MT["meter task"]
+    PZ["Energy meter<br/>PZEM or RS-485"] -- "Modbus RTU, 1 s" --> MT["meter task"]
     MT --> UI["LVGL screens<br/>M1 to M8"]
     MT --> ST["stats<br/>hour, day, minute"]
     ST --> UI
@@ -228,7 +231,7 @@ The two rows below are the real screens in order. Top: first-time setup. Bottom:
 | Touch SDA / SCL | 33 / 32 | `src/display.cpp` |
 | Touch INT / RST | 21 / 25 | `src/display.cpp` |
 | RGB LED R / G / B (active low) | 4 / 16 / 17 | `src/led.cpp` |
-| **PZEM RX / TX** | **35 / 22** | `src/meter.cpp` |
+| **Meter RX / TX** (PZEM or RS-485 module) | **35 / 22** | `src/meter.cpp` |
 
 The display, touch and LED pins come from the sibling project `washable-node`, which uses the same board. **The PZEM pins (IO35 for RX, IO22 for TX) are not verified on this board.** IO35 is input only, which is fine for RX. Check which header pins are actually broken out on your unit and change `PZEM_RX` / `PZEM_TX` in `src/meter.cpp` if needed.
 
@@ -381,6 +384,7 @@ Each request is a JSON object with a `cmd` field. Each response is a JSON object
 | `scan` | none | `{"ok":true}`. Starts an async Wi-Fi scan. |
 | `scan_result` | none | `{"done":true,"nets":[{"ssid":"Home","rssi":-52,"enc":1}]}`. Up to 12 networks. Poll until `done`. |
 | `set` | see below | `{"ok":true}` or `{"ok":false,"err":"..."}` |
+| `meters` | none | `{"meters":[{"key":"sdm630","name":"Eastron SDM630","addr":1,"baud":9600,"par":0}, ...]}`. The list for the app's meter picker, with default serial settings. |
 | `status` | none | see below |
 | `commit` | none | `{"ok":true}`. Saves the settings and restarts into RUN mode. |
 | `retry` | none | `{"ok":true}`. Joins again with the same settings. |
@@ -399,6 +403,10 @@ Each request is a JSON object with a `cmd` field. Each response is a JSON object
 | `interval_s` | no | seconds between uploads, default 5 |
 | `lang` | no | `"en"` or `"id"` |
 | `ts` | no | current Unix time, used to set the clock before NTP answers |
+| `meter` | no | meter profile key from the `meters` command, default `"pzem"`. Unknown keys are refused. |
+| `maddr` | no | Modbus address of the meter, 1 to 248. Default is the profile's own. |
+| `mbaud` | no | RS-485 baud rate: 1200, 2400, 4800, 9600, 19200, 38400, 57600 or 115200. Default is the profile's own. |
+| `mpar` | no | serial format: 0 = 8N1, 1 = 8E1, 2 = 8O1, 3 = 8N2. Default is the profile's own. |
 
 `status` response:
 
@@ -465,7 +473,7 @@ Body is one object, or an array of objects when the device is sending buffered r
 | `v` | V | |
 | `i` | A | |
 | `p` | W | active power |
-| `e_wh` | Wh | cumulative energy of the PZEM, resets only when the user resets the counter |
+| `e_wh` | Wh | cumulative imported energy of the meter. For a PZEM it resets only when the user resets the counter. Other meters are read only, so it follows the meter's own counter. Can exceed 32 bits. |
 | `f` | Hz | |
 | `pf` | | power factor, 0 to 1 |
 | `fw` | | firmware version |
@@ -477,7 +485,7 @@ The device never uploads invented values: if the meter is not answering, nothing
 
 ### Offline buffer
 
-- Stored in SPIFFS (`/buf.bin`, 128 KB partition), 24 bytes per sample.
+- Stored in SPIFFS (`/buf.bin`, 896 KB partition), 24 bytes per sample.
 - Up to 3600 samples, about 5 hours at the default 5 s interval.
 - When full, every second sample is dropped, so the whole period is kept at half resolution.
 - Sent oldest first in batches of 40 before the live sample.
@@ -524,7 +532,8 @@ src/
   main.cpp                boot modes, UI actions, model sync, dimming, main loop
   prov.cpp / prov.h       BLE provisioning: protocomm, rec-cfg endpoint, pairing state machine
   net.cpp / net.h         Wi-Fi supervision, hello, HTTPS/HTTP upload, SPIFFS offline buffer
-  meter.cpp / meter.h     PZEM-004T v3 Modbus driver, simulated meter for -e sim
+  meter.cpp / meter.h     Modbus RTU polling task (UART2), simulated meter for -e sim
+  meter_profiles.cpp / .h meter profile table, Modbus framing and decoding (no Arduino code, host-tested)
   stats.cpp / stats.h     hourly, daily and per-minute energy statistics for the trend screen
   config_store.cpp        NVS settings, PIN hashing, device name, clock helpers
   display.cpp / .h        TFT_eSPI + LVGL + GT911 touch, DMA flush, backlight PWM
@@ -533,10 +542,11 @@ src/
   ui/ui.cpp, ui.h         all 12 screens
   ui/model.h              data the UI reads (UiModel) and callbacks it calls (UiActions)
 sim/                      host-side renderer and layout checker
+tools/                    host-side tests for the meter profiles (make -C tools test)
 server/                   test server (to be written)
 app/                      Expo mobile app (to be written)
 docs/screens/            UI screenshots used by this README (copied from sim/out)
-tools/                   reserved
+docs/power-meter-research.md   industrial meter registers and decisions
 ```
 
 ---
@@ -565,7 +575,7 @@ tools/                   reserved
 - **BLE handshake** is implemented against Espressif's protocomm. It has not yet been run against a phone, and the Arduino core in use must expose `protocomm_ble`. If the link step fails on those symbols, switch to the ESP-IDF component or to NimBLE with the same GATT layout.
 - **Server and app** are not written yet (see Status).
 - **Touch calibration and LED pins** were copied from `washable-node` and not re-checked here.
-- No OTA update, no multiple meters per device, no cost or tariff display.
+- No OTA update (the flash layout is one 3 MB app slot, because the image does not fit two OTA slots), no multiple meters per device, no cost or tariff display.
 - **Existing industrial meters** (Eastron, Carlo Gavazzi, Lovato, Siemens, ABB, and others) over RS-485 Modbus are researched in [docs/power-meter-research.md](docs/power-meter-research.md) but not implemented yet. The firmware reads a PZEM-004T only.
 
 ---

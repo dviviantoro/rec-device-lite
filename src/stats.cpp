@@ -13,7 +13,7 @@ struct Blob {
   uint32_t peak_local;     // local seconds of day
 };
 static Blob B;
-static float last_e = -1;
+static double last_e = -1;
 static float min_ring[60];
 static float min_sum = 0;
 static int min_n = 0;
@@ -65,10 +65,10 @@ static void rollover_if_needed() {
 
 void stats_energy_was_reset() { last_e = -1; }
 
-void stats_on_reading(float p, float e_wh) {
+void stats_on_reading(float p, double e_wh) {
   rollover_if_needed();
   if (last_e >= 0 && e_wh >= last_e) {
-    float d = e_wh - last_e;
+    float d = (float)(e_wh - last_e);
     if (d < 5000) B.hour_wh[cur_hour()] += d;       // ignore absurd jumps
   }
   last_e = e_wh;

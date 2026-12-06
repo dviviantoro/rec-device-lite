@@ -41,7 +41,7 @@ static const Pair TABLE[] = {
   {"IP address", "Alamat IP"},
   {"Key accepted", "Kunci diterima"},
   {"Energy meter", "Meter energi"},
-  {"PZEM found", "PZEM terdeteksi"},
+  {"Meter found", "Meter terdeteksi"},
   {"Not detected yet", "Belum terdeteksi"},
   {"Bluetooth is now off to save memory and power", "Bluetooth dimatikan untuk hemat memori dan daya"},
   {"Open dashboard", "Buka dasbor"},

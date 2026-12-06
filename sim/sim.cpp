@@ -49,7 +49,7 @@ static void defaults(void) {
   snprintf(g_ui.peak_time, sizeof g_ui.peak_time, "10:20");
   snprintf(g_ui.clock, sizeof g_ui.clock, "14:32");
   g_ui.brightness = 70; g_ui.pin_set = true; g_ui.pin_tries_left = 2;
-  g_ui.meter_addr = 1; g_ui.uptime_s = 3 * 86400 + 4 * 3600; g_ui.heap_kb = 112;
+  g_ui.meter_addr = 1; g_ui.meter_baud = 9600; snprintf(g_ui.meter_name, sizeof g_ui.meter_name, "Eastron SDM630"); g_ui.meter_can_reset = true; g_ui.uptime_s = 3 * 86400 + 4 * 3600; g_ui.heap_kb = 112;
   g_ui.last_push_s = 3; g_ui.storage_pct = 6;
   g_ui.trend_range = 1;
   g_ui.recv_mask = 7;

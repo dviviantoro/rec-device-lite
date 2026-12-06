@@ -81,6 +81,9 @@ struct UiModel {
   int  pin_lock_secs;      // >0 = keypad locked
   int  pin_tries_left;
   int  meter_addr;
+  uint32_t meter_baud;
+  char meter_name[28];     // profile name, for example "Eastron SDM630"
+  bool meter_can_reset;    // only the PZEM can reset its energy counter; other meters are read only
   uint32_t uptime_s;
   uint32_t heap_kb;
   bool offline_mode;       // user chose "continue offline"

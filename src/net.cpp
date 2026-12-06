@@ -19,13 +19,13 @@ extern const uint8_t bundle_start[] asm("_binary_data_cert_x509_crt_bundle_bin_s
 struct Rec {
   uint32_t ts;
   uint32_t i_ma;
-  uint32_t p_dw;       // 0.1 W
-  uint32_t e_wh;
+  int32_t  p_dw;       // 0.1 W, negative while exporting
+  uint32_t e_lo;       // energy in Wh, low 32 bits
   uint16_t v_dv;       // 0.1 V
   uint16_t f_dhz;      // 0.1 Hz
   uint8_t  pf_c;       // 0.01
   int8_t   rssi;
-  uint8_t  pad[2];
+  uint16_t e_hi;       // energy in Wh, bits 32 to 47: exact up to 2.8e14 Wh
 };                     // 24 bytes
 #pragma pack(pop)
 static_assert(sizeof(Rec) == 24, "record size");
@@ -143,8 +143,8 @@ void net_start_ntp() { configTime(g_cfg.tz_s, 0, "pool.ntp.org", "time.google.co
 static String json_one(const Rec &r, const char *name) {
   char b[220];
   snprintf(b, sizeof b,
-           "{\"id\":\"%s\",\"ts\":%u,\"v\":%.1f,\"i\":%.3f,\"p\":%.1f,\"e_wh\":%u,\"f\":%.1f,\"pf\":%.2f,\"fw\":\"%s\",\"rssi\":%d}",
-           name, (unsigned)r.ts, r.v_dv / 10.0f, r.i_ma / 1000.0f, r.p_dw / 10.0f, (unsigned)r.e_wh, r.f_dhz / 10.0f,
+           "{\"id\":\"%s\",\"ts\":%u,\"v\":%.1f,\"i\":%.3f,\"p\":%.1f,\"e_wh\":%llu,\"f\":%.1f,\"pf\":%.2f,\"fw\":\"%s\",\"rssi\":%d}",
+           name, (unsigned)r.ts, r.v_dv / 10.0f, r.i_ma / 1000.0f, r.p_dw / 10.0f, (((unsigned long long)r.e_hi) << 32) | r.e_lo, r.f_dhz / 10.0f,
            r.pf_c / 100.0f, FW_VERSION, (int)r.rssi);
   return String(b);
 }
@@ -206,8 +206,10 @@ static void push_task(void *) {
       Rec r{};
       r.ts = time_valid() ? (uint32_t)time(nullptr) : 0;
       r.i_ma = (uint32_t)(m.i * 1000);
-      r.p_dw = (uint32_t)(m.p * 10);
-      r.e_wh = (uint32_t)m.e_wh;
+      r.p_dw = (int32_t)lroundf(m.p * 10.0f);
+      uint64_t e = m.e_wh > 0 ? (uint64_t)(m.e_wh + 0.5) : 0;
+      r.e_lo = (uint32_t)e;
+      r.e_hi = (uint16_t)(e >> 32);
       r.v_dv = (uint16_t)(m.v * 10);
       r.f_dhz = (uint16_t)(m.f * 10);
       r.pf_c = (uint8_t)(m.pf * 100);

@@ -128,7 +128,8 @@ void setup() {
   device_name(g_ui.dev_name, sizeof g_ui.dev_name);
   chip_id(g_ui.chip_id, sizeof g_ui.chip_id);
   snprintf(g_ui.fw, sizeof g_ui.fw, "%s", FW_VERSION);
-  g_ui.meter_addr = 0xF8;
+  g_ui.meter_addr = g_cfg.maddr;
+  g_ui.meter_baud = g_cfg.mbaud;
   g_ui.trend_range = 1;
   g_ui.pin_tries_left = 3;
   g_ui.lang = g_cfg.lang;
@@ -148,6 +149,8 @@ void setup() {
 
   ui_init();
   meter_begin();
+  snprintf(g_ui.meter_name, sizeof g_ui.meter_name, "%s", meter_name());
+  g_ui.meter_can_reset = meter_can_reset();
   display_set_brightness(g_cfg.brightness);
 
   if (setup_mode) {

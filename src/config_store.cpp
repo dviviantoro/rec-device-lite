@@ -1,4 +1,5 @@
 #include "app.h"
+#include "meter_profiles.h"
 #include <Preferences.h>
 #include <WiFi.h>
 #include <mbedtls/sha256.h>
@@ -13,6 +14,10 @@ void cfg_defaults() {
   g_cfg.tz_s = 7 * 3600;
   g_cfg.interval_s = 5;
   g_cfg.brightness = 70;
+  snprintf(g_cfg.meter, sizeof g_cfg.meter, "pzem");
+  g_cfg.maddr = 0xF8;
+  g_cfg.mbaud = 9600;
+  g_cfg.mpar = 0;
 }
 
 bool cfg_load() {
@@ -31,7 +36,15 @@ bool cfg_load() {
   g_cfg.lang = prefs.getUChar("lang", 0);
   g_cfg.brightness = prefs.getUChar("bri", 70);
   g_cfg.configured = prefs.getBool("ok", false);
+  prefs.getString("mtr", g_cfg.meter, sizeof g_cfg.meter);
+  g_cfg.maddr = prefs.getUChar("maddr", g_cfg.maddr);
+  g_cfg.mbaud = prefs.getUInt("mbaud", g_cfg.mbaud);
+  g_cfg.mpar = prefs.getUChar("mpar", g_cfg.mpar);
   prefs.end();
+  if (!mp_find(g_cfg.meter)) snprintf(g_cfg.meter, sizeof g_cfg.meter, "pzem");   // unknown key from a newer app: fall back
+  if (g_cfg.maddr < 1 || g_cfg.maddr > 248) g_cfg.maddr = 0xF8;
+  if (g_cfg.mbaud < 1200 || g_cfg.mbaud > 115200) g_cfg.mbaud = 9600;
+  if (g_cfg.mpar > 3) g_cfg.mpar = 0;
   if (g_cfg.interval_s < 1) g_cfg.interval_s = 5;
   if (g_cfg.limit_w < 100) g_cfg.limit_w = 4400;
   if (g_cfg.brightness < 10) g_cfg.brightness = 70;
@@ -53,6 +66,10 @@ void cfg_save() {
   prefs.putUChar("lang", g_cfg.lang);
   prefs.putUChar("bri", g_cfg.brightness);
   prefs.putBool("ok", g_cfg.configured);
+  prefs.putString("mtr", g_cfg.meter);
+  prefs.putUChar("maddr", g_cfg.maddr);
+  prefs.putUInt("mbaud", g_cfg.mbaud);
+  prefs.putUChar("mpar", g_cfg.mpar);
   prefs.end();
 }
 

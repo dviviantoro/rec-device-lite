@@ -213,6 +213,26 @@ Decided on 2026-12-06:
 
 Still open: the exact GPIO pins, and the register maps for the unverified vendors.
 
+### Implemented in firmware (2026-12-06)
+
+Profiles live in `src/meter_profiles.cpp`. The Modbus framing, decoding and read planning is plain C++ and is tested on a computer with `make -C tools test` (the vendors' own example frames plus a strict simulated slave per profile). The app picks a profile with the `meters` and `set` commands of the `rec-cfg` endpoint (see the README).
+
+| Profile key | Meter | Notes |
+|---|---|---|
+| `pzem` | PZEM-004T v3 | Default. The only meter whose energy can be reset (function 0x42). |
+| `sdm120` | Eastron SDM120 | Default 2400 baud per the V2.4 document. |
+| `sdm630` | Eastron SDM630 | Average L-N voltage, sum of line currents, total power. |
+| `em210` | Carlo Gavazzi EM210 | Low word first. The table gives the frequency weight as whole hertz, so frequency has 1 Hz resolution. Check it against the meter display. |
+| `dmed330` | Lovato DMED330 | Wire address is the table address minus one. Default address and baud are guesses. |
+| `pac1600` | Siemens 7KT PAC1600 | Same table as the DMED in the rows used. The minus-one address rule is assumed, not confirmed. |
+| `b23` | ABB B23/B24 | High word first assumed (the manual does not say). Voltage is L1-N only. |
+
+Not included: Carlo Gavazzi EM24-IS (the table I read has no active power row), EM24-DIN and EM340 (protocol documents not read), and every vendor in section 1 marked "not verified".
+
+Behaviour: every meter except the PZEM is read only. Total energy is carried as a 48-bit Wh counter in the offline buffer and the upload, so large industrial counters do not wrap. Power can be negative while exporting; power factor is shown as its absolute value.
+
+**None of the non-PZEM profiles has been tried on a real meter.** The first test on hardware should compare each value with the meter's own display, and check the three guesses above (Lovato and Siemens address rule, ABB word order, EM210 frequency weight).
+
 ---
 
 ## Sources

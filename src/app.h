@@ -14,6 +14,10 @@ struct Config {
   uint16_t interval_s;
   uint8_t  lang;     // 0 EN, 1 ID
   uint8_t  brightness;
+  char     meter[16];   // meter profile key, see meter_profiles.cpp ("pzem", "sdm630", ...)
+  uint8_t  maddr;       // Modbus address of the meter
+  uint32_t mbaud;       // RS-485 baud rate
+  uint8_t  mpar;        // 0 8N1, 1 8E1, 2 8O1, 3 8N2
   bool     configured;
 };
 extern Config g_cfg;

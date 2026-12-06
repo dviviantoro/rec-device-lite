@@ -478,7 +478,7 @@ static void build_ready(void) {
   kv_row(cd, tr("Network"), n, C_TEXT, 40, false);
   kv_row(cd, tr("IP address"), g_ui.ip, C_TEXT, 40, false);
   kv_row(cd, tr("Server"), tr("Key accepted"), C_TEAL, 40, false);
-  kv_row(cd, tr("Energy meter"), g_ui.meter_ok ? tr("PZEM found") : tr("Not detected yet"), g_ui.meter_ok ? C_TEAL : C_AMBER, 40, true);
+  kv_row(cd, tr("Energy meter"), g_ui.meter_ok ? tr("Meter found") : tr("Not detected yet"), g_ui.meter_ok ? C_TEAL : C_AMBER, 40, true);
   wrap(c, tr("Bluetooth is now off to save memory and power"), F12, C_MUTED, true);
   lv_obj_t *sp = plain(c); lv_obj_set_size(sp, 1, 1); lv_obj_set_flex_grow(sp, 1);
   R.a = bar(c, 0, C_TEAL);
@@ -869,7 +869,7 @@ static void build_settings(void) {
   set_row(g1, 4, tr("Device info"), d, false, true);
   line(c, tr("Maintenance"), F12, C_MUTED, lv_pct(100));
   lv_obj_t *g2 = card(c);
-  set_row(g2, 5, tr("Reset energy counter"), "", true, false);
+  if (g_ui.meter_can_reset) set_row(g2, 5, tr("Reset energy counter"), "", true, false);
   set_row(g2, 6, tr("Re-pair device"), "", true, true);
   tabbar(s_scr, 2);
 }
@@ -909,8 +909,8 @@ static void build_info(void) {
   snprintf(ib[i++], 40, "%s", g_ui.ssid);
   snprintf(ib[i++], 40, "%s", g_ui.ip);
   snprintf(ib[i++], 40, "%d dBm", g_ui.rssi);
-  snprintf(ib[i++], 40, "PZEM-004T v3");
-  snprintf(ib[i++], 40, "0x%02X / 9600", g_ui.meter_addr);
+  snprintf(ib[i++], 40, "%s", g_ui.meter_name);
+  snprintf(ib[i++], 40, "0x%02X / %lu", g_ui.meter_addr, (unsigned long)g_ui.meter_baud);
   snprintf(ib[i++], 40, "%d W", g_ui.limit_w);
   snprintf(ib[i++], 40, "%s", g_ui.server_host);
   snprintf(ib[i++], 40, "%d s", g_ui.last_push_s);
