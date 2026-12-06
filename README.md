@@ -45,6 +45,171 @@ Because the server and the app do not exist yet, a full end-to-end run is not po
 
 ---
 
+## Screenshots
+
+These images are rendered by the firmware's own UI code (`src/ui/ui.cpp`, same LVGL version, same fonts, same 320x480 portrait size) running on a computer through the [UI simulator](#ui-simulator). They are not photos of the physical display. Colours and anti-aliasing on the real ST7796 panel can differ slightly. The values shown (1,284 W, 229.8 V, "Workshop A", and so on) are sample data.
+
+### Pairing (setup mode)
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screens/en-p1-pair.png" width="190"><br><b>P1 Pair</b><br>QR + code</td>
+    <td align="center"><img src="docs/screens/en-p2-connected.png" width="190"><br><b>P2 Phone connected</b><br>settings arriving</td>
+    <td align="center"><img src="docs/screens/en-p3-joining.png" width="190"><br><b>P3 Connecting</b><br>Wi-Fi, IP, server, key</td>
+    <td align="center"><img src="docs/screens/en-p4-ready.png" width="190"><br><b>P4 Ready</b><br>opens dashboard</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screens/en-p2b-connected.png" width="190"><br><b>P2 (all received)</b></td>
+    <td align="center"><img src="docs/screens/en-p5-wifi-fail.png" width="190"><br><b>P5 Wi-Fi failed</b><br>wrong password / range</td>
+    <td align="center"><img src="docs/screens/en-p6-key-fail.png" width="190"><br><b>P6 Key rejected</b><br>HTTP 401</td>
+    <td align="center"><img src="docs/screens/id-p1-pair.png" width="190"><br><b>P1 in Indonesian</b></td>
+  </tr>
+</table>
+
+### Monitoring (run mode)
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screens/en-m1-live.png" width="190"><br><b>M1 Live</b></td>
+    <td align="center"><img src="docs/screens/en-m1b-live-big.png" width="190"><br><b>M1 at the limit</b><br>gauge full, 4,400 W</td>
+    <td align="center"><img src="docs/screens/en-m3-fault.png" width="190"><br><b>M3 Meter fault</b><br>no PZEM reply</td>
+    <td align="center"><img src="docs/screens/en-m4-offline.png" width="190"><br><b>M4 Offline</b><br>readings buffered</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screens/en-m2-trend-1h.png" width="190"><br><b>M2 Trend, 1 h</b></td>
+    <td align="center"><img src="docs/screens/en-m2-trend-today.png" width="190"><br><b>M2 Trend, today</b></td>
+    <td align="center"><img src="docs/screens/en-m2-trend-7d.png" width="190"><br><b>M2 Trend, 7 days</b></td>
+    <td align="center"><img src="docs/screens/id-m1-live.png" width="190"><br><b>M1 in Indonesian</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screens/en-m5-settings.png" width="190"><br><b>M5 Settings</b></td>
+    <td align="center"><img src="docs/screens/en-m6-info.png" width="190"><br><b>M6 Device info</b></td>
+    <td align="center"><img src="docs/screens/en-m7-repair.png" width="190"><br><b>M7 Re-pair?</b></td>
+    <td align="center"><img src="docs/screens/en-m8-pin.png" width="190"><br><b>M8 Admin PIN</b></td>
+  </tr>
+</table>
+
+Full contact sheets: [English](docs/screens/sheet-en.png), [Indonesian](docs/screens/sheet-id.png).
+
+---
+
+## Flow
+
+### Overall flow
+
+```mermaid
+flowchart TD
+    A([Power on]) --> B{Settings saved?}
+    B -- no --> C["SETUP mode<br/>BLE on, screen P1"]
+    B -- yes --> R["RUN mode<br/>BLE memory released<br/>Wi-Fi + meter + uploader"]
+    C --> D["Phone pairs over BLE<br/>P2, P3"]
+    C -. "Continue offline" .-> M
+    D -- "Wi-Fi + key OK" --> E["P4 Ready<br/>settings saved"]
+    D -- "Wi-Fi failed" --> F["P5"]
+    D -- "key rejected" --> G["P6"]
+    F -- "Retry or new settings" --> D
+    G -- "Retry or new settings" --> D
+    F -- "Back to pairing" --> C
+    G -- "Back to pairing" --> C
+    E --> H[Restart]
+    H --> R
+    R --> M["M1 Live dashboard"]
+    M <--> T["M2 Trend"]
+    M -- "Settings tab" --> P["M8 PIN keypad<br/>(only if a PIN is set)"]
+    P -- "PIN ok" --> S["M5 Settings"]
+    S --> I["M6 Device info"]
+    S --> Q["M7 Re-pair?"]
+    Q -- "Re-pair" --> X["Erase Wi-Fi, key, site<br/>restart"]
+    X --> C
+```
+
+### Pairing sequence
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as User
+    participant A as Phone app
+    participant D as ESP32 (REC-XXXX)
+    participant S as Server
+
+    D->>D: Show QR + 6-digit code (P1)
+    U->>A: Scan QR (name, pop, service UUID)
+    A->>D: BLE connect, security 1 handshake (pop)
+    D-->>A: Secure link verified
+    A->>D: hello {phone}
+    Note over D: P2 Phone connected
+    A->>D: scan, then scan_result (poll)
+    D-->>A: Nearby Wi-Fi networks
+    U->>A: Pick network, type password, PIN, site
+    A->>D: set {ssid, psk, key, url, pin, ...}
+    Note over D: P2 shows what was received
+    D->>D: Join Wi-Fi, get IP (P3 steps 1-2)
+    D->>S: POST /hello (Bearer key)
+    alt key accepted (2xx)
+        S-->>D: {"time": epoch}
+        D-->>A: status: online
+        Note over D: P4 Ready
+        A->>D: commit
+        D->>D: Save to NVS, restart, Bluetooth off
+    else Wi-Fi failed
+        D-->>A: status: wifi_fail (reason code)
+        Note over D: P5, send new set or retry
+    else key rejected (401 / 403)
+        S-->>D: 401
+        D-->>A: status: key_fail
+        Note over D: P6, send new set or retry
+    end
+```
+
+### Run-mode data flow
+
+```mermaid
+flowchart LR
+    PZ["PZEM-004T v3"] -- "Modbus RTU, 1 s" --> MT["meter task"]
+    MT --> UI["LVGL screens<br/>M1 to M8"]
+    MT --> ST["stats<br/>hour, day, minute"]
+    ST --> UI
+    MT -- "every interval_s" --> UP["push task"]
+    UP -- "Wi-Fi up and server ok" --> SV[("Server<br/>POST /readings")]
+    UP -- "otherwise" --> BF[("SPIFFS buffer<br/>3600 samples")]
+    BF -- "oldest first, 40 per batch" --> UP
+```
+
+### Same flow on the display
+
+The two rows below are the real screens in order. Top: first-time setup. Bottom: everyday use.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screens/en-p1-pair.png" width="120"><br>P1</td>
+    <td>&rarr;</td>
+    <td align="center"><img src="docs/screens/en-p2b-connected.png" width="120"><br>P2</td>
+    <td>&rarr;</td>
+    <td align="center"><img src="docs/screens/en-p3-joining.png" width="120"><br>P3</td>
+    <td>&rarr;</td>
+    <td align="center"><img src="docs/screens/en-p4-ready.png" width="120"><br>P4</td>
+    <td>&rarr;</td>
+    <td align="center"><img src="docs/screens/en-m1-live.png" width="120"><br>M1</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screens/en-m1-live.png" width="120"><br>M1 Live</td>
+    <td>&harr;</td>
+    <td align="center"><img src="docs/screens/en-m2-trend-today.png" width="120"><br>M2 Trend</td>
+    <td>&rarr;</td>
+    <td align="center"><img src="docs/screens/en-m8-pin.png" width="120"><br>M8 PIN</td>
+    <td>&rarr;</td>
+    <td align="center"><img src="docs/screens/en-m5-settings.png" width="120"><br>M5 Settings</td>
+    <td>&rarr;</td>
+    <td align="center"><img src="docs/screens/en-m7-repair.png" width="120"><br>M7 Re-pair</td>
+  </tr>
+</table>
+
+---
+
 ## Hardware
 
 | Item | Notes |
@@ -115,7 +280,7 @@ The first build downloads the pinned platform (`espressif32@6.12.0`) and the lib
 
 A fresh device has nothing saved, so it starts in **setup mode** and shows the pairing screen: a QR code, the device name (`REC-XXXX`, from the MAC address) and a 6-digit pairing code. Everything after that is done from the phone app.
 
-To start over at any time: Settings, then **Re-pair device** (asks for the PIN). This erases the saved Wi-Fi, device key and site name and restarts in setup mode. Erasing the flash (`pio run -t erase`) does the same.
+To start over at any time: Settings tab (asks for the PIN), then **Re-pair device** and confirm. This erases the saved Wi-Fi, device key and site name and restarts in setup mode. Erasing the flash (`pio run -t erase`) does the same.
 
 ---
 
@@ -340,6 +505,8 @@ open sim/out         # one PNG per screen and language, for example en-m1-live.p
 make -C sim clean
 ```
 
+To refresh the README screenshots after a UI change: `cp sim/out/en-*.png sim/out/id-m1-live.png sim/out/id-p1-pair.png sim/out/sheet-*.png docs/screens/`.
+
 The run ends with a line like `18 screens x 2 languages, 0 layout problem(s)`. Run it after every UI change.
 
 Layout rules the UI follows, so the check stays green: columns are flex containers, text labels are single-line with a fixed height and truncate with an ellipsis, and only ASCII is used in the translation table because the built-in LVGL fonts have no typographic dashes or ellipsis.
@@ -368,7 +535,8 @@ src/
 sim/                      host-side renderer and layout checker
 server/                   test server (to be written)
 app/                      Expo mobile app (to be written)
-docs/, tools/             reserved
+docs/screens/            UI screenshots used by this README (copied from sim/out)
+tools/                   reserved
 ```
 
 ---

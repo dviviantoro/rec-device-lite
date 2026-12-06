@@ -726,14 +726,14 @@ static void build_trend(void) {
   lv_obj_set_size(r, lv_pct(100), 50);
   align3(r, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_END);
   lv_obj_t *l = col(r, 0);
-  lv_obj_set_size(l, 130, LV_SIZE_CONTENT);
-  R.a = line(l, "", F12, C_MUTED, 130);
-  R.b = line(l, "", F28, C_TEXT, 130);
+  lv_obj_set_size(l, 158, LV_SIZE_CONTENT);
+  R.a = line(l, "", F12, C_MUTED, 158);
+  R.b = line(l, "", F28, C_TEXT, 158);
   lv_obj_t *rr = col(r, 0);
-  lv_obj_set_size(rr, 150, LV_SIZE_CONTENT);
-  R.c = line(rr, "", F12, C_MUTED, 150);
+  lv_obj_set_size(rr, 126, LV_SIZE_CONTENT);
+  R.c = line(rr, "", F12, C_MUTED, 126);
   lv_obj_set_style_text_align(R.c, LV_TEXT_ALIGN_RIGHT, 0);
-  R.d = line(rr, "", F14, C_TEXT, 150);
+  R.d = line(rr, "", F14, C_TEXT, 126);
   lv_obj_set_style_text_align(R.d, LV_TEXT_ALIGN_RIGHT, 0);
 
   lv_obj_t *cd = col(c, 4);
