@@ -200,14 +200,18 @@ Rules to build in from what was found:
 
 ---
 
-## 5. Open decisions
+## 5. Decisions
 
-These change the design and need an answer before building:
+Decided on 2026-12-06:
 
-1. **Single-phase or three-phase display.** The current UI shows one voltage, one current and one power. Three-phase meters need either totals only (simple) or per-phase values (new screens).
-2. **Which meter families to support first.** The register-level evidence is strongest for Eastron, Carlo Gavazzi, Lovato/Siemens PAC1600 and ABB B23/B24.
-3. **Hardware path.** RS-485 module on the existing board, or a different board with a native RS-485 transceiver.
-4. **Server API.** Whether to add optional per-phase and meter-model fields to `/readings`.
+| Question | Decision |
+|---|---|
+| Display for three-phase meters | **Totals only.** Same screens as today: total active power, average voltage, summed or average current, frequency, power factor, import kWh. |
+| Meter families, first version | **Eastron SDM**, **Carlo Gavazzi EM210 / EM24**, **Lovato DMED and Siemens PAC1600**, **ABB B23/B24**, and other industrial meters too. The profile table is built so more families can be added. Chint, Schneider, Selec and Socomec still need their register maps verified from the manuals first (see section 1). |
+| Hardware | **Isolated TTL-to-RS-485 module with automatic direction on this board**, using two free GPIO pins. Which pins the board exposes still has to be confirmed from its schematic. |
+| Server API | **Unchanged.** `/readings` keeps its current fields and carries totals only. |
+
+Still open: the exact GPIO pins, and the register maps for the unverified vendors.
 
 ---
 
