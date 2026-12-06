@@ -1,0 +1,237 @@
+# Industrial power meters: how to read them from the REC device
+
+Research for adding a **read-only connection to existing industrial power meters** (instead of, or next to, the PZEM-004T). Vendors covered: Schneider Electric, Eastron, Chint, Selec, ABB, Siemens, Carlo Gavazzi, Socomec, Lovato.
+
+Written 2026-12-06. Register tables below were read from the vendor documents listed in [Sources](#sources), unless a row says otherwise. **Always check the manual for your exact model and firmware before relying on an address.** Several vendors reuse a family name for meters with different maps.
+
+---
+
+## 1. Short answer
+
+- **Every vendor here supports Modbus RTU over RS-485** on at least part of its range. That is the one interface the device needs. Modbus TCP exists on some Ethernet models and can be a second option because the ESP32 has Wi-Fi.
+- **The meters do not share a register map.** What differs per family: 0-based or 1-based addresses, function code 03 or 04, number format (float32, scaled 32-bit integer, 64-bit counter), word order, and scale factors. The firmware therefore needs a **meter profile table**, not one hard-coded map.
+- **Defaults differ**, so connection settings (address, baud, parity) must be entered or discovered. Factory address is 1 for most, **254 for the Chint DTSU666** doc I read. Factory baud is 9600 for most, **2400 for the Eastron SDM120** doc I read, 4800 or 9600 for the Carlo Gavazzi EM24-IS.
+- **What we need per meter is small:** voltage, current, active power, frequency, power factor and cumulative import energy. Every meter below has these.
+
+### What was and was not verified
+
+| Vendor | Models checked | Evidence level |
+|---|---|---|
+| Eastron | SDM630 (protocol V1.8), SDM120 (V2.4) | **Register table read** |
+| Carlo Gavazzi | EM210 (v4 r3), EM24-IS SFA/SFB (r2.0) | **Register table read** |
+| Lovato | DMED (I315IGB08_22) | **Register table read**. DMG manual read for protocol rules only, not the register table. |
+| Siemens | 7KT PAC1600 (manual 08/2018), PAC2200CLP (12/2022) | **Register table read** |
+| ABB | B23/B24 (2CMC485003M0201 rev A) | **Register table read**. M4M manual read for frame format only. |
+| Chint | DTSU666 protocol doc (Sungrow-hosted copy) | **Partly read.** Addresses, defaults and types read, but scale factors are not in the text I could extract, and a second map generation exists. See section 3. |
+| Schneider Electric | iEM3150/3155/3250/3255, PM2100, PM5100 | **Documents located only.** No register addresses verified. |
+| Selec | MFM384, EM3490, EM2M | **Not verified.** Only third-party hints, and I found no official map for EM3490 or EM2M. |
+| Socomec | COUNTIS E, DIRIS A | **Not verified.** Socomec's own table pages are behind a bot check, which I did not try to bypass. Only third-party hints. |
+
+---
+
+## 2. Cross-vendor comparison
+
+| Vendor / model | Interface | Read function | Address base | Number format | Word order | Default serial settings (from the doc) |
+|---|---|---|---|---|---|---|
+| Eastron SDM630 | RS-485 RTU | 04 (input) | 0-based, 2 regs per value | float32 | high word first (default, switchable) | address 1, 9600, 8N1 (baud 2400 to 38400) |
+| Eastron SDM120 | RS-485 RTU | 04 (input) | 0-based | float32 | high word first | address 1, **2400**, 8N1 (1200 to 9600 selectable) |
+| Chint DTSU666 | RS-485 RTU | 03 | 0-based | see section 3 | see section 3 | address **254**, 9600, no parity, 1 stop |
+| Carlo Gavazzi EM210 | RS-485 RTU | 03 or 04 | 0-based (physical address) | INT32 and INT16, scaled | **low word first** | set at the meter. Baud register 0 = 9600 (default), parity 0 = none |
+| Carlo Gavazzi EM24-IS SFA | RS-485 RTU | 03 or 04 | 0-based | INT32 and INT16, scaled | **low word first** | baud register 0 = 4800, 1 = 9600. 1 stop bit, no parity, fixed |
+| Lovato DMED | RS-485 RTU (ASCII and TCP on some models) | 04 (03 also works) | 0-based, **request address minus 1** per the manual's example | unsigned or signed 32-bit, 64-bit for energy, scaled | high word first | set at the meter (setup menu) |
+| Lovato DMG | RS-485 RTU, ASCII, TCP | 03, 04 | not read | not read | big endian, high word first | node number set at the meter |
+| Siemens 7KT PAC1600 | RS-485 RTU or ASCII | 03, 04 | 0-based | scaled 32-bit, same layout as Lovato DMED | high word first | address 1, 9600, 8N1 (7KT1682 only has the interface) |
+| Siemens PAC2200CLP | **Modbus TCP only** (per the manual's appendix) | 03, 04 | offsets start at 1 | float32 | high word first (not stated explicitly) | TCP port configurable |
+| ABB B23/B24 | RS-485 RTU (also EQ-Bus) | 03 | start registers as printed (hex) | unsigned and signed, scaled, 1, 2 or 4 regs | not stated in text I read | address 1 to 247, baud 1200 to 115200, parity none/odd/even, set from the front |
+| Schneider, Selec, Socomec | RS-485 RTU on listed models | not verified | not verified | not verified | not verified | not verified |
+
+---
+
+## 3. Per-vendor notes and key registers
+
+Notation: "reg" means one 16-bit Modbus register. Addresses are the on-the-wire (0-based) address in hex unless stated.
+
+### Eastron
+
+SDM630 and SDM120 (and the rest of the SDM line) use the same layout: **function 04, every value is a float32 in two registers, address must be even, read length must be even.**
+
+| Quantity | SDM630 (3-phase) | SDM120 (1-phase) |
+|---|---|---|
+| Voltage L1-N | `0x0000` | `0x0000` |
+| Current L1 | `0x0006` | `0x0006` |
+| Active power | L1 `0x000C`, **total `0x0034`** | `0x000C` |
+| Power factor | total `0x003E` | `0x001E` |
+| Frequency | `0x0046` | `0x0046` |
+| Import active energy (kWh) | `0x0048` | `0x0048` |
+| Export active energy (kWh) | `0x004A` | `0x004A` |
+
+Other SDM630 rows: L2/L3 voltage `0x0002`/`0x0004`, L2/L3 current `0x0008`/`0x000A`, total VA `0x0038`, total VAr `0x003C`, sum of currents `0x0030`, average L-N voltage `0x002A`, line-to-line voltages from `0x00C8`.
+
+Limits and settings (SDM630 doc): at most 40 values (80 registers) per request. Config is in holding registers, float32 as well: node address at `0x0014` (1 to 247, default 1), baud at `0x001C` (0 = 2400, 1 = 4800, **2 = 9600 default**, 3 = 19200, 4 = 38400), parity/stop at `0x0012` (0 = none and 1 stop, default). SDM120 baud register: **0 = 2400 (default)**. Changes need a restart.
+
+Gotcha seen in the field: using the SDM630 map on an SDM120 returns zeros for the registers the SDM120 does not have.
+
+### Chint (DTSU666, DDSU666)
+
+The document I read is a protocol sheet for the **DTSU666 as supplied with Sungrow inverters**. Findings:
+
+- Modbus RTU, **function 03** (read) and 10 (write), **factory address 254, 9600 baud, no parity, 1 stop bit**. Address and baud are readable and writable at `0x003F` (high byte address 1 to 247, low byte baud: 1 = 9600, 2 = 4800, 3 = 2400, 4 = 1200). Parity and stop bits at `0x0095`.
+- Key registers: phase voltages `0x0061` to `0x0063`, phase currents `0x0064` to `0x0066`, frequency `0x0077`, total active power `0x016A` (4 bytes), total power factor `0x017F`, total active energy `0x0000` (4 bytes), forward (import) active energy `0x000A`, reverse (export) `0x0014`. The doc's "Length" column is in bytes (voltage 2 = one register, energy 4 = two registers).
+- **Not in the text I could extract:** the scale factors and signedness. Do not guess them. Read them from the manual's appendix for your exact meter, or confirm by comparing with the meter display.
+- **Two map generations are in circulation.** A second, widely used DTSU666 map starts at `0x2000` with float32 values (`0x2000` is the line voltage Uab block) and a different order of quantities. Search results also report that at least one variant differs from the `0x2000` map on what a given address means (active versus reactive power). A device must read the model's own map. The DDSU666 (single-phase) manual lists DL/T 645-2007 as its **default protocol** and Modbus RTU as an option, so the meter may need to be switched to Modbus first.
+
+### Carlo Gavazzi (EM210, EM24, EM340/EM330)
+
+Function 03 and 04 are identical. **32-bit values are low word first** (the document says "word order is LSW to MSW"), the opposite of Eastron. Values are integers with a weight.
+
+| Quantity | EM210 address | Type | Weight |
+|---|---|---|---|
+| Voltage L-N (system) | `0x0024` | INT32 | V x 10 |
+| Voltage L1-N | `0x0000` | INT32 | V x 10 |
+| Current L1 | `0x000C` | INT32 | A x 1000 |
+| Active power (system) | `0x0028` | INT32 | W x 10 |
+| Power factor | `0x0031` | INT16 | PF x 1000 (negative = export) |
+| Frequency | `0x0033` | INT16 | Hz (per the EM210 table, check against the display) |
+| Import active energy | `0x0034` | INT32 | kWh x 10 |
+| Export active energy | `0x004E` | INT32 | kWh x 10 |
+
+- **EM210:** reads of up to 61 registers per request. Serial config in holding registers: address `0x2000` (1 to 247), baud `0x2001` (0 = 9.6 kbps default, 1 = 19.2, 2 = 38.4, 3 = 57.6, 4 = 115.2), parity `0x2002` (0 = none default, 1 = even).
+- **EM24-IS SFA/SFB:** same style, different addresses: voltage L1-N `0x0000`, current L1 `0x000C`, PF `0x0032` (INT16, x 1000), Hz `0x0037` (x 10), total import kWh `0x003E` (x 10). Address `0x110A`, baud `0x110B` (0 = 4800, 1 = 9600), fixed 1 stop bit and no parity. At most 11 registers per request. I did not see a total active power row in the part of the table I read.
+- **EM340/EM330:** the manufacturer's protocol document was not retrievable in this research (only a third-party copy was listed). Needs a follow-up.
+- The family has several protocol documents (EM24-DIN, EM24-IS, EM210, EM100/ET100 single-phase). **Match the document to the exact model.**
+
+### Lovato (DMED energy meters, DMG analyzers)
+
+DMED table (function 04, 03 also accepted). Values are 32-bit, **high word first**, scaled:
+
+| Quantity | Address | Type | Scale |
+|---|---|---|---|
+| Phase voltage L1 | `0x0002` | unsigned 32 | V / 100 |
+| Phase current L1 | `0x0008` | unsigned 32 | A / 10000 |
+| Active power L1 | `0x0014` | signed 32 | W / 100 |
+| Equivalent (total) active power | `0x003A` | signed 32 | W / 100 |
+| Frequency | `0x0032` | unsigned 32 | Hz / 100 (DMED310T2, 320), Hz / 1000 (DMED330) |
+| Equivalent power factor | `0x0040` | signed 32 | / 10000 |
+| Total imported active energy | `0x1B20` | 64-bit, 4 registers | kWh / 100 |
+| Total exported active energy | `0x1B24` | 64-bit | kWh / 100 |
+
+- **Address gotcha:** the manual's worked example reads active power L2 (table address `0x0016`) by sending `0x0015`, described as "the address of the register decreased by one". Check this on the real meter before trusting a table address.
+- Which rows exist differs per model (310T2, 320, 330), and the table's availability marks did not survive text extraction. Check the table for your model.
+- DMG series (DMG7000 to 9000, EXS4 modules): RTU, ASCII and TCP, functions 03, 04, 06, 10, big endian with the high word first, node number identifies the device. I did not read its register table. Document: I676IGB11_23.
+
+### Siemens (7KT PAC1600, SENTRON PAC2200, PAC3200)
+
+- **7KT PAC1600 (7KT1682 has the Modbus interface):** Modbus RTU or ASCII, default **address 1, 9600 baud, 8 data bits no parity, 1 stop bit**. Its register table is, in the rows I compared, the **same as the Lovato DMED table** (voltage `0x0002` V/100, current `0x0008` A/10000, frequency `0x0032` Hz/100, total active import energy `0x1B20` kWh/100, same signed and unsigned long formats). One map can therefore serve both families, but verify per model.
+- **PAC2200CLP:** the equipment manual (12/2022) documents **Modbus TCP only**. Values are float32 with offsets starting at 1: voltage L1-N offset 1, frequency 55, total active power 65 (W), total power factor 69. For RTU on a PAC2200, use the plain 7KM PAC2200 variant and its own manual. I did not read that one.
+- PAC3200 and PAC4200: Siemens documents Modbus TCP in the manuals I found. Whether an RS-485 Modbus RTU option is fitted depends on the variant or expansion module. Not verified.
+
+### ABB (B21, B23, B24, A43, M4M, EQ meters)
+
+B23/B24 (2CMC485003M0201 rev A): Modbus RTU on RS-485 (the same port can be switched to ABB's EQ-Bus), **function 03**, address 1 to 247, baud 1200 to 115200, parity none/odd/even. Settings are changed from the front buttons.
+
+| Quantity | Start reg | Regs | Resolution | Type |
+|---|---|---|---|---|
+| Voltage L1-N | `0x5B00` | 2 | 0.1 V | unsigned |
+| Current L1 | `0x5B0C` | 2 | 0.01 A | unsigned |
+| Active power, total | `0x5B14` | 2 | 0.01 W | signed |
+| Frequency | `0x5B2C` | 1 | 0.01 Hz | unsigned |
+| Power factor, total | `0x5B3A` | 1 | 0.001 | signed |
+| Active energy import | `0x5000` | **4** | 0.01 kWh | unsigned |
+| Active energy export | `0x5004` | 4 | 0.01 kWh | unsigned |
+
+Word order across multi-register values is not stated in the text I read. Confirm with a known reading. The B21 and A43/A44 manuals have their own Modbus chapters and **may not use these addresses**. The M4M analyzer manual shows the same `0x5Bxx` style start addresses in its examples, but I only read its frame description, not its map.
+
+### Schneider Electric
+
+Not verified at register level. What the research found:
+
+- The **iEM3150/3155/3250/3255** share one user manual with a Modbus register list (one forum answer points to page 56). The related iEM3100/3200/3300 manual lists a 64-bit total active energy import at `0x0C83`, but that is a different series, so do not reuse the address.
+- **PM5100/PM5300** register list: Schneider FAQ FA234017 (one file for PM5100 and PM5300, another for PM5500 and above).
+- **PM2100:** no register list found in the results. Request it from Schneider.
+- Schneider uses one-based register numbers in its tables in several documents, so subtract 1 for the wire address when the table says so. Check the document's own statement.
+
+### Selec
+
+Not verified. A third-party site reports for the MFM374/MFM383A/EM2M-1P family: RS-485 Modbus, **default 9600 baud, 9600 or 19200 selectable, 1 stop bit, no parity, 32-bit float values in input registers (3xxxx)**. I found **no official register map** for the MFM384 or EM3490, and the MFM384 default address is unconfirmed. Next step: get the manuals from Selec's download page.
+
+### Socomec
+
+Not verified. Socomec publishes "MODBUS TABLES" pages per product (for example COUNTIS P44 and DIRIS Digiware I-35, in decimal and hex, function 03), but the site served a bot check to scripted requests, so they were not read. Third-party maps describe COUNTIS E-series address and baud settings in a configuration block and hex registers such as `0x9001`. Treat all of that as unconfirmed. For DIRIS A10, A40 and A41 an official RS-485 JBUS/MODBUS guide exists.
+
+---
+
+## 4. What this means for the device
+
+### Hardware
+
+1. **RS-485 transceiver.** Add a 3.3 V RS-485 transceiver. A ready-made **TTL to RS-485 module with automatic direction control** removes the need for a DE/RE pin. Use an **isolated** one when the meter is in a switchboard.
+2. **Pins.** The firmware currently uses UART2 on IO35 (RX) and IO22 (TX) for the PZEM. Those PZEM pins are still unverified on this board. An RS-485 transceiver needs the same two pins (three without auto-direction). Confirm which GPIO the board actually exposes before ordering hardware.
+3. **Termination and bias.** 120 ohm termination at both ends of a long run, shielded twisted pair, A/B polarity matters (labels differ between vendors).
+4. **Serial format.** Support 8N1, 8E1, 8O1 and 8N2, with baud from 1200 to 115200.
+
+### Firmware: a meter profile table
+
+One driver, many profiles. A profile holds:
+
+- read function (03 or 04) and address base,
+- word order (high word first or low word first) and byte order,
+- per quantity: register, register count, type (float32, int16, int32, uint32, uint64), signedness, scale,
+- how to build the PZEM-style set the UI already shows: V, I, P, f, PF, kWh,
+- limits: maximum registers per request (11, 40, 61 or 80 depending on family).
+
+Rules to build in from what was found:
+
+- **Read only.** Never write to a meter. The device never needs function 06 or 10.
+- Eastron needs even addresses and even lengths. Carlo Gavazzi is low word first. Lovato's example uses address minus 1.
+- Poll once per second, in blocks, and keep the "never upload invented numbers" rule: a failed or implausible read is a fault, not a zero.
+- Energy: send `e_wh` as Wh for every meter (convert from kWh with the right scale).
+- Three-phase meters give per-phase values. The current UI shows one set. See the open decisions below.
+
+### Connecting without guessing
+
+- The app (or the device settings) asks for: meter model (profile), Modbus address, baud, parity and stop bits.
+- **Optional auto-scan:** try common combinations (address 1, 254 and a few more, bauds 9600, 4800, 2400, 19200, parities none and even) and test each with a known read, such as Eastron `0x0000` float voltage between 80 and 300, or the Chint device-type register. Scanning a shared bus is slow and can disturb other masters, so it should be a user-triggered action with a time limit.
+- Some meters offer an identity read (Lovato function 17 report slave ID, Siemens PAC2200 function 0x2B, Chint device-type register) which makes model detection safer.
+
+### Protocol options besides RS-485
+
+- **Modbus TCP** works for meters with Ethernet (for example Siemens PAC2200CLP) over the Wi-Fi LAN. It needs the meter's IP and a network path, so it is a later option.
+- Pulse (S0) outputs only give energy, not live power, so they are not a substitute.
+
+---
+
+## 5. Open decisions
+
+These change the design and need an answer before building:
+
+1. **Single-phase or three-phase display.** The current UI shows one voltage, one current and one power. Three-phase meters need either totals only (simple) or per-phase values (new screens).
+2. **Which meter families to support first.** The register-level evidence is strongest for Eastron, Carlo Gavazzi, Lovato/Siemens PAC1600 and ABB B23/B24.
+3. **Hardware path.** RS-485 module on the existing board, or a different board with a native RS-485 transceiver.
+4. **Server API.** Whether to add optional per-phase and meter-model fields to `/readings`.
+
+---
+
+## Sources
+
+Primary documents I downloaded and read:
+
+- Eastron SDM630 Modbus protocol V1.8: <https://communityarchive.victronenergy.com/storage/attachments/sdm630-modbus-protocol.pdf>
+- Eastron SDM120 Modbus protocol V2.4: <https://res.cloudinary.com/fastron-electronics/image/upload/v1625456706/Eastron%20Europe/SDM120-MODBUS_Protocol.pdf>
+- Chint DTSU666 communication protocol (Sungrow-branded copy, 2021-06-01): <https://forum.iobroker.net/assets/uploads/files/1666790912100-dtsu666-meter-communication-protocol_20210601.pdf>
+- Carlo Gavazzi EM210 communication protocol v4 r3: <https://www.gavazziautomation.com/fileadmin/images/PIM/OTHERSTUFF/COMPRO/EM210_CP.pdf>
+- Carlo Gavazzi EM24-IS SFA/SFB protocol r2.0: <https://www.gavazziautomation.com/fileadmin/images/PIM/OTHERSTUFF/COMPRO/EM24_IS_SFA_SFB.pdf>
+- Lovato DMED Modbus instructions (I315IGB08_22): <https://datasheet.lovatoelectric.com/DOWNLOAD/Technical/TechInstructions/28.%20CONTATORI%20DI%20ENERGIA%20E%20ANALIZZATORI%20DI%20RETE/I315IGB08_22.pdf>
+- Lovato DMG Modbus manual (I676IGB11_23): <https://datasheet.lovatoelectric.com/DOWNLOAD/Technical/TechInstructions/28.%20CONTATORI%20DI%20ENERGIA%20E%20ANALIZZATORI%20DI%20RETE/I676IGB11_23.pdf>
+- ABB B23/B24 user manual (2CMC485003M0201): <https://library.e.abb.com/public/6d7783fdb45ace75c1257c3f00474022/B23_B24_User_Manual.pdf.pdf>
+- ABB M4M Modbus manual v1.05: <https://library.e.abb.com/public/ca20a071b8514cc484e55c46ac191436/Modbus%20manual%20v.%201.05.pdf>
+- Siemens 7KT PAC1600 manual (08/2018): <https://assets.new.siemens.com/siemens/assets/api/uuid:4669b2cb-315b-469c-b196-b8720b47e30f/manuale-7kt-multimetri-pac1600.pdf>
+- Siemens SENTRON PAC2200CLP equipment manual (12/2022): <https://cache.industry.siemens.com/dl/files/220/109783220/att_1123451/v2/MAN_L1V30820585B-04_en_en-US.pdf>
+
+Pointers only (documents not read, or only partly read):
+
+- Schneider iEM3150/3250 Modbus maps thread: <https://community.se.com/t5/Metering-Power-Quality/iEM3150-iEM3250-iEM3350-Modbus-Maps/m-p/185026>
+- Schneider PM5100/PM5300 register list FAQ: <https://www.se.com/uk/en/faqs/FA234017>
+- Selec MFM384 (third-party register page): <https://www.aggsoft.com/serial-data-logger/tutorials/modbus-data-logging/selec-mfm384.htm>
+- Socomec COUNTIS P44 Modbus tables (bot-protected): <https://www.socomec.co.in/sites/default/files/2025-12/COUNTIS-P44-4QCT-COM-tables_COMMUNICATION-TABLE_2025-12-11-17-09-41_English_PLURI.html>
+- Carlo Gavazzi EM330/EM340 protocol (third-party copy only): <https://www.scribd.com/document/623315071/em330-em340-et330-et340-cp>
+- DTSU666-H Arduino reader (example of the Huawei/Chint variant): <https://github.com/Etyop/DTSU666-H-Arduino-Reader>

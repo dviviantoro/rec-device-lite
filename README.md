@@ -566,6 +566,7 @@ tools/                   reserved
 - **Server and app** are not written yet (see Status).
 - **Touch calibration and LED pins** were copied from `washable-node` and not re-checked here.
 - No OTA update, no multiple meters per device, no cost or tariff display.
+- **Existing industrial meters** (Eastron, Carlo Gavazzi, Lovato, Siemens, ABB, and others) over RS-485 Modbus are researched in [docs/power-meter-research.md](docs/power-meter-research.md) but not implemented yet. The firmware reads a PZEM-004T only.
 
 ---
 
