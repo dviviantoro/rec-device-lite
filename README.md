@@ -29,7 +29,7 @@ Because the server and the app do not exist yet, a full end-to-end run is not po
 ### Verification
 
 - **Layout:** `make -C sim run` renders every screen in English and Indonesian and checks that no widget leaves the display or its parent. Last run: 0 problems.
-- **Firmware build:** `pio run` (default environment) builds and links: RAM 20.5 %, flash 72.3 % of the 3 MB app slot (2.27 MB image). Checked 2026-12-06. The BLE provisioning symbols link, but nothing has run on hardware yet.
+- **Firmware build:** all three environments (`esp32-3248s035`, `sim`, `release`) build and link: RAM 20.5 %, flash 72.2 to 72.3 % of the 3 MB app slot (2.27 MB image). Checked 2026-12-06. The BLE provisioning symbols link, but nothing has run on hardware yet.
 - **Meter drivers:** `make -C tools test` checks the Modbus framing, decoding and read plan of every meter profile against the vendors' own example frames and a strict simulated slave. This proves the code matches the manuals, not that a real meter answers.
 - **Not tested on hardware:** every meter (including the PZEM after the driver rewrite), the RS-485 pins, the BLE handshake against a real phone, touch orientation and the LED pins. Each is listed under [Known gaps](#known-gaps).
 
