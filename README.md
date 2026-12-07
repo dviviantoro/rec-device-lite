@@ -19,7 +19,7 @@ Wi-Fi, the server address and the device key are **not typed on the device**. A 
 | Part | Folder | State |
 |---|---|---|
 | Firmware (display UI, meter drivers, BLE pairing, uploader, offline buffer) | `src/` | Source complete. See "Verification" below. |
-| Meter profile tests (host side) | `tools/` | Working. `make -C tools test`, 301 checks. |
+| Meter profile tests (host side) | `tools/` | Working. `make -C tools test`: 301 meter checks and 45 offline-store checks. |
 | UI simulator (host-side layout check) | `sim/` | Working. 18 screens x 2 languages, 0 layout problems. |
 | Test server (Node, no dependencies) | `server/` | Working. `npm test` in `server/`, 11 tests. See [server/README.md](server/README.md). |
 | Pairing web app (TypeScript, Web Bluetooth) | `app/` | Working in a browser against a simulated device, and against an independent implementation of the protocol (21 tests, 33 browser checks), and can flash the firmware to a fresh ESP32 from desktop Chrome. **Never run against a real device.** See [app/README.md](app/README.md). |
@@ -29,7 +29,7 @@ Everything needed for an end-to-end run is in the repo: flash the firmware, star
 ### Verification
 
 - **Layout:** `make -C sim run` renders every screen in English and Indonesian and checks that no widget leaves the display or its parent. Last run: 0 problems.
-- **Firmware build:** all three environments (`esp32-3248s035`, `sim`, `release`) build and link: RAM 20.5 %, flash 72.2 to 72.3 % of the 3 MB app slot (2.27 MB image). Checked 2026-12-06. The BLE provisioning symbols link, but nothing has run on hardware yet.
+- **Firmware build:** all three environments (`esp32-3248s035`, `sim`, `release`) build and link: RAM 22.7 %, flash 72.4 to 72.5 % of the 3 MB app slot (2.28 MB image). Checked 2026-12-07 after the offline store was added. The BLE provisioning symbols link.
 - **Meter drivers:** `make -C tools test` checks the Modbus framing, decoding and read plan of every meter profile against the vendors' own example frames and a strict simulated slave. This proves the code matches the manuals, not that a real meter answers.
 - **Not tested on hardware:** every meter (including the PZEM after the driver rewrite), the RS-485 pins, the BLE handshake against a real phone, touch orientation and the LED pins. Each is listed under [Known gaps](#known-gaps).
 
@@ -42,7 +42,7 @@ Everything needed for an end-to-end run is in the repo: flash the firmware, star
 - **Settings:** brightness, language (English / Indonesian), device info, reset energy counter, re-pair. Settings are guarded by a 6-digit admin PIN.
 - **Pairing from a phone:** secure BLE session, Wi-Fi scan list, credentials and settings sent in one go, live progress on the device screen, clear errors for a wrong Wi-Fi password and for a rejected device key.
 - **Upload:** HTTPS POST of JSON readings every few seconds with a bearer key.
-- **Offline buffer:** readings that cannot be sent are stored in flash and sent later in batches.
+- **Offline buffer:** while Wi-Fi or the server is down, readings are stored in flash (about 7 days) with their timestamps and sent oldest first when it is back. See [Offline buffer](#offline-buffer).
 - **Status LED:** blue pairing, amber joining or offline, green online, red fault.
 - **Portrait only**, kWh only (no cost display), Indonesian and English.
 
@@ -175,8 +175,8 @@ flowchart LR
     ST --> UI
     MT -- "every interval_s" --> UP["push task"]
     UP -- "Wi-Fi up and server ok" --> SV[("Server<br/>POST /readings")]
-    UP -- "otherwise" --> BF[("SPIFFS buffer<br/>3600 samples")]
-    BF -- "oldest first, 40 per batch" --> UP
+    UP -- "otherwise" --> BF[("flash queue<br/>about 7 days")]
+    BF -- "oldest first, 40 per batch,<br/>up to 4 batches per interval" --> UP
 ```
 
 ### Same flow on the display
@@ -478,7 +478,7 @@ Body is one object, or an array of objects when the device is sending buffered r
 | Field | Unit | Notes |
 |---|---|---|
 | `id` | | device name |
-| `ts` | Unix seconds | `0` if the device clock was not set when the sample was taken |
+| `ts` | Unix seconds | time the sample was taken. Never `0` from this firmware: a reading taken before the clock was known is held back and stamped when the clock is set |
 | `v` | V | |
 | `i` | A | |
 | `p` | W | active power |
@@ -488,16 +488,27 @@ Body is one object, or an array of objects when the device is sending buffered r
 | `fw` | | firmware version |
 | `rssi` | dBm | Wi-Fi signal, `0` for samples stored while offline |
 
-Any `2xx` response counts as accepted. On any other answer, or no answer, the device keeps the samples and tries again.
+Any `2xx` response counts as accepted. On no answer, `401`, `403` or `5xx` the device keeps the samples and tries again. On `400`, `413` or `422` it **drops that batch** (the server will never take it, and it must not block the readings behind it) and says so on the serial log.
+
+**The server must treat a resent reading as the same reading.** If power or Wi-Fi fails after the server accepted a batch but before the device noted it, the device sends that batch again. The test server ignores a second reading with the same `id` and `ts`.
 
 The device never uploads invented values: if the meter is not answering, nothing is sent and nothing is stored for that interval.
 
 ### Offline buffer
 
-- Stored in SPIFFS (`/buf.bin`, 896 KB partition), 24 bytes per sample.
-- Up to 3600 samples, about 5 hours at the default 5 s interval.
-- When full, every second sample is dropped, so the whole period is kept at half resolution.
-- Sent oldest first in batches of 40 before the live sample.
+What is stored: the same 24 bytes the upload needs (timestamp, voltage, current, power, energy counter, frequency, power factor, Wi-Fi signal), in flash (SPIFFS, 896 KB partition), so it survives a restart.
+
+| | |
+|---|---|
+| Capacity | 21,000 readings, about 500 KB, in segment files of 256 readings (`q<number>.q`) |
+| What is kept | every reading for the first hour offline (720 at 5 s), then one reading every 30 s. That is about 7 days in total. The energy counter is cumulative, so the totals stay exact even in the 30 s steps |
+| When full, or flash runs low (less than 48 KB free) | the **oldest segment is deleted**, so the newest data is always kept |
+| Order of upload | oldest first, 40 per request, up to 4 requests per upload interval (160 readings per 5 s), then the live reading. 21,000 readings take about 11 minutes to catch up |
+| Resilience | readings are written in groups of 10, or after 120 s, so a power cut loses at most that group. A half-written record at the end of a file is ignored at the next start. A segment is deleted only after the server accepted it. A restart can make the device resend up to 255 readings it had already sent, which is why the server must ignore duplicates |
+| Clock not known yet | after a power cut with no Wi-Fi, the device has no real time. Readings are kept with their uptime in `.u` segments and **never uploaded**. When the clock is set (NTP, or the time in the server's `hello` reply) they get real timestamps and join the queue. If the device restarts again before the clock was ever set, those readings are lost (counted on the serial log) |
+| Rejected batches | a batch the server refuses with `400`, `413` or `422` is dropped so it cannot block the queue |
+
+The code is `src/offline_store.cpp` (no Arduino code) and `tools/offline_test.cpp`: 45 checks against an in-memory file system with injected write failures and torn writes, covering order across segments, partial acknowledgement, restarts, power cuts mid-write and mid-rewrite, a full queue, low flash, and the clock arriving late. What is **not** tested: SPIFFS itself on the board, its flash wear after weeks of 5 s writes, and the time to upload 21,000 readings over a real network.
 
 ---
 
@@ -540,7 +551,8 @@ data/cert/                CA bundle embedded for HTTPS
 src/
   main.cpp                boot modes, UI actions, model sync, dimming, main loop
   prov.cpp / prov.h       BLE provisioning: protocomm, rec-cfg endpoint, pairing state machine
-  net.cpp / net.h         Wi-Fi supervision, hello, HTTPS/HTTP upload, SPIFFS offline buffer
+  net.cpp / net.h         Wi-Fi supervision, hello, HTTPS/HTTP upload, SPIFFS adapter for the offline store
+  offline_store.cpp / .h  flash queue of readings: segments, eviction, clock fix-up (no Arduino code, host-tested)
   meter.cpp / meter.h     Modbus RTU polling task (UART2), simulated meter for -e sim
   meter_profiles.cpp / .h meter profile table, Modbus framing and decoding (no Arduino code, host-tested)
   stats.cpp / stats.h     hourly, daily and per-minute energy statistics for the trend screen
@@ -583,6 +595,7 @@ docs/power-meter-research.md   industrial meter registers and decisions
 - **PZEM pins (IO35 / IO22)** are a best guess for this board. Verify before wiring.
 - **BLE handshake** is implemented against Espressif's protocomm. It has not yet been run against a phone, and the Arduino core in use must expose `protocomm_ble`. If the link step fails on those symbols, switch to the ESP-IDF component or to NimBLE with the same GATT layout.
 - **Web app on real hardware:** the pairing page has never talked to a real device, and Web Bluetooth itself has never run (no Bluetooth-capable browser was available). Chrome on Android and desktop Chrome/Edge are the only browsers that can do it. iPhones cannot. A page opened over plain `http://` from another machine cannot use Bluetooth at all: see [app/README.md](app/README.md) for five ways to open it securely.
+- **Offline store on the real SPIFFS:** the logic is tested on a model of a file system, not on the board. SPIFFS may use more flash per small append than the model assumes. The store evicts old data when less than 48 KB is free, so it should degrade by keeping less history, not by failing, but check `queued` and `storage_pct` after a few hours offline.
 - **Touch calibration and LED pins** were copied from `washable-node` and not re-checked here.
 - No OTA update (the flash layout is one 3 MB app slot, because the image does not fit two OTA slots), no multiple meters per device, no cost or tariff display.
 - **Industrial meters** over RS-485 Modbus (Eastron SDM, Carlo Gavazzi EM210/EM340, Lovato DMED, Siemens PAC1600/PAC3x00, ABB B23/B24, Chint DTSU666, Schneider iEM3x50, plus the PZEM) are implemented as read-only profiles and pass the host tests, but **none has run on a real meter or on this board's RS-485 pins yet**. Selec, Socomec and Schneider PM2100/PM5100 have no profile. Details and open guesses: [docs/power-meter-research.md](docs/power-meter-research.md).

@@ -8,6 +8,8 @@
 #include <HTTPClient.h>
 #include <SPIFFS.h>
 #include <time.h>
+#include <esp_timer.h>
+#include "offline_store.h"
 
 extern const uint8_t bundle_start[] asm("_binary_data_cert_x509_crt_bundle_bin_start");
 
@@ -15,68 +17,64 @@ extern const uint8_t bundle_start[] asm("_binary_data_cert_x509_crt_bundle_bin_s
 #define ALLOW_HTTP 0
 #endif
 
-#pragma pack(push, 1)
-struct Rec {
-  uint32_t ts;
-  uint32_t i_ma;
-  int32_t  p_dw;       // 0.1 W, negative while exporting
-  uint32_t e_lo;       // energy in Wh, low 32 bits
-  uint16_t v_dv;       // 0.1 V
-  uint16_t f_dhz;      // 0.1 Hz
-  uint8_t  pf_c;       // 0.01
-  int8_t   rssi;
-  uint16_t e_hi;       // energy in Wh, bits 32 to 47: exact up to 2.8e14 Wh
-};                     // 24 bytes
-#pragma pack(pop)
-static_assert(sizeof(Rec) == 24, "record size");
-
-#define BUF_FILE "/buf.bin"
-#define BUF_MAX_REC 3600          // about 5 hours at one record per 5 s (86 KB of the 128 KB partition)
+#define MAX_RECORDS 21000         // 1 hour at full rate plus 30 s steps afterwards: about 7 days, about 500 KB of the 896 KB partition
+#define FLASH_RESERVE (48 * 1024) // SPIFFS needs free blocks to garbage collect: evict old data before this is used
+#define FULL_RATE_RECORDS 720     // while offline, keep every reading for this many (1 hour at 5 s) ...
+#define THIN_MS 30000             // ... then one every 30 s
 #define BATCH 40
+#define BATCHES_PER_CYCLE 4       // backlog catch-up: up to 160 readings per upload interval
 
 static volatile NetStatus S;
 static uint32_t last_push_ms = 0;
 static uint32_t last_wifi_try = 0;
 static uint32_t last_hello_try = 0;
 static bool spiffs_ok = false;
+static uint32_t dropped_bad = 0;
 
-// ------------------------------------------------------------------ buffer
-static int buf_count() {
-  if (!spiffs_ok) return 0;
-  File f = SPIFFS.open(BUF_FILE, "r");
-  if (!f) return 0;
-  int n = f.size() / sizeof(Rec);
-  f.close();
-  return n;
+static uint32_t uptime_s() { return (uint32_t)(esp_timer_get_time() / 1000000ULL); }
+
+// ------------------------------------------------------------------ offline store on SPIFFS
+static String P(const char *n) { return String("/") + n; }
+static void fs_list(void *, void (*cb)(void *, const char *), void *user) {
+  File root = SPIFFS.open("/");
+  if (!root) return;
+  for (File f = root.openNextFile(); f; f = root.openNextFile()) {
+    const char *n = f.name();
+    cb(user, n[0] == '/' ? n + 1 : n);
+  }
 }
-static void buf_compact() {          // drop every second record: keeps the whole time span at half resolution
-  File in = SPIFFS.open(BUF_FILE, "r");
-  File out = SPIFFS.open("/buf.tmp", "w");
-  if (!in || !out) { if (in) in.close(); if (out) out.close(); return; }
-  Rec r; int i = 0;
-  while (in.read((uint8_t *)&r, sizeof r) == sizeof r) if ((i++ & 1) == 0) out.write((uint8_t *)&r, sizeof r);
-  in.close(); out.close();
-  SPIFFS.remove(BUF_FILE);
-  SPIFFS.rename("/buf.tmp", BUF_FILE);
+static int fs_size(void *, const char *n) {
+  String p = P(n);
+  if (!SPIFFS.exists(p)) return -1;
+  File f = SPIFFS.open(p, "r");
+  if (!f) return -1;
+  int sz = f.size(); f.close();
+  return sz;
 }
-static void buf_append(const Rec &r) {
-  if (!spiffs_ok) return;
-  if (buf_count() >= BUF_MAX_REC) buf_compact();
-  File f = SPIFFS.open(BUF_FILE, "a");
-  if (f) { f.write((const uint8_t *)&r, sizeof r); f.close(); }
+static bool fs_append(void *, const char *n, const uint8_t *d, size_t len) {
+  File f = SPIFFS.open(P(n), "a");
+  if (!f) return false;
+  size_t w = f.write(d, len); f.close();
+  return w == len;
 }
-static void buf_drop_first(int n) {
-  File in = SPIFFS.open(BUF_FILE, "r");
-  if (!in) return;
-  in.seek((size_t)n * sizeof(Rec));
-  File out = SPIFFS.open("/buf.tmp", "w");
-  uint8_t chunk[240];
-  int got;
-  while ((got = in.read(chunk, sizeof chunk)) > 0) out.write(chunk, got);
-  in.close(); out.close();
-  SPIFFS.remove(BUF_FILE);
-  SPIFFS.rename("/buf.tmp", BUF_FILE);
+static int fs_read(void *, const char *n, size_t off, uint8_t *d, size_t len) {
+  File f = SPIFFS.open(P(n), "r");
+  if (!f) return -1;
+  if (off && !f.seek(off)) { f.close(); return -1; }
+  int r = f.read(d, len); f.close();
+  return r;
 }
+static bool fs_write_new(void *, const char *n, const uint8_t *d, size_t len) {
+  File f = SPIFFS.open(P(n), "w");
+  if (!f) return false;
+  size_t w = f.write(d, len); f.close();
+  return w == len;
+}
+static bool fs_remove(void *, const char *n) { return SPIFFS.remove(P(n)); }
+static bool fs_rename(void *, const char *a, const char *b) { return SPIFFS.rename(P(a), P(b)); }
+static size_t fs_free(void *) { return SPIFFS.totalBytes() - SPIFFS.usedBytes(); }
+
+static OfflineStore store(StoreFs{nullptr, fs_list, fs_size, fs_append, fs_read, fs_write_new, fs_remove, fs_rename, fs_free}, MAX_RECORDS, FLASH_RESERVE);
 
 // ------------------------------------------------------------------ http
 static bool url_ok(const char *url, char *err, size_t en) {
@@ -140,7 +138,7 @@ int net_hello(const char *url, const char *key, char *err, size_t errn) {
 void net_start_ntp() { configTime(g_cfg.tz_s, 0, "pool.ntp.org", "time.google.com"); }
 
 // ------------------------------------------------------------------ upload
-static String json_one(const Rec &r, const char *name) {
+static String json_one(const OfflineRec &r, const char *name) {
   char b[220];
   snprintf(b, sizeof b,
            "{\"id\":\"%s\",\"ts\":%u,\"v\":%.1f,\"i\":%.3f,\"p\":%.1f,\"e_wh\":%llu,\"f\":%.1f,\"pf\":%.2f,\"fw\":\"%s\",\"rssi\":%d}",
@@ -148,29 +146,35 @@ static String json_one(const Rec &r, const char *name) {
            r.pf_c / 100.0f, FW_VERSION, (int)r.rssi);
   return String(b);
 }
+// Sends stored readings oldest first. Returns false when the server cannot be reached or refuses us (keep everything).
 static bool flush_backlog(const char *name) {
-  int n = buf_count();
-  if (n == 0) return true;
-  int take = n > BATCH ? BATCH : n;
-  File f = SPIFFS.open(BUF_FILE, "r");
-  if (!f) return true;
-  String body = "[";
-  Rec r;
-  for (int i = 0; i < take && f.read((uint8_t *)&r, sizeof r) == sizeof r; i++) {
-    if (i) body += ",";
-    body += json_one(r, name);
+  for (int round = 0; round < BATCHES_PER_CYCLE; round++) {
+    OfflineRec b[BATCH];
+    int n = store.peek(b, BATCH);
+    if (n == 0) return true;
+    String body = "[";
+    for (int i = 0; i < n; i++) { if (i) body += ","; body += json_one(b[i], name); }
+    body += "]";
+    int code = http_post(g_cfg.url, "/readings", g_cfg.key, body, nullptr);
+    if (code >= 200 && code < 300) { store.ack(n); continue; }
+    if (code == 400 || code == 413 || code == 422) {      // the server will never take this batch: do not let it block everything behind it
+      dropped_bad += n;
+      Serial.printf("[net] server rejected %d stored readings (HTTP %d), dropped; %u dropped so far\n", n, code, (unsigned)dropped_bad);
+      store.ack(n);
+      continue;
+    }
+    return false;                                         // no answer, 401/403, 5xx: try again later
   }
-  f.close();
-  body += "]";
-  int code = http_post(g_cfg.url, "/readings", g_cfg.key, body, nullptr);
-  if (code >= 200 && code < 300) { buf_drop_first(take); return true; }
-  return false;
+  return true;
 }
 
 static void push_task(void *) {
   char name[20]; device_name(name, sizeof name);
   uint32_t next = millis() + 2000;
   bool was_wifi = false;
+  bool clock_done = false;
+  uint32_t offline_n = 0;             // readings kept since the last successful upload
+  uint32_t last_store_ms = 0;
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(500));
     uint32_t now = millis();
@@ -187,8 +191,14 @@ static void push_task(void *) {
       if (!was_wifi) last_hello_try = 0;
     }
     was_wifi = w;
-    S.queued = buf_count();
-    S.storage_pct = S.queued * 100 / BUF_MAX_REC;
+    store.maintain(uptime_s());
+    if (!clock_done && time_valid()) {                     // readings taken before the clock was set get their real time now
+      clock_done = true;
+      store.clock_synced((uint32_t)time(nullptr), uptime_s());
+      Serial.printf("[net] clock set, %u readings queued, %u lost earlier to an unknown clock\n", (unsigned)store.count(), (unsigned)store.dropped_unsynced);
+    }
+    S.queued = (int)store.count();
+    S.storage_pct = (int)(store.count() * 100 / MAX_RECORDS);
     S.last_push_s = last_push_ms ? (int)((now - last_push_ms) / 1000) : -1;
 
     if (w && !S.server && now - last_hello_try > 15000) {
@@ -201,10 +211,16 @@ static void push_task(void *) {
 
     if ((int32_t)(now - next) >= 0) {
       next = now + (uint32_t)g_cfg.interval_s * 1000;
+      bool backlog_ok = true;
+      if (w && S.server && time_valid()) {           // catch up first, also while the meter is not answering
+        backlog_ok = flush_backlog(name);
+        if (!backlog_ok) S.server = false;
+      }
       MeterReading m = meter_get();
       if (!m.ok) continue;                           // never upload stale or invented numbers
-      Rec r{};
-      r.ts = time_valid() ? (uint32_t)time(nullptr) : 0;
+      OfflineRec r{};
+      bool clk = time_valid();
+      r.ts = clk ? (uint32_t)time(nullptr) : uptime_s();      // without a clock the store keeps the uptime and fixes it later
       r.i_ma = (uint32_t)(m.i * 1000);
       r.p_dw = (int32_t)lroundf(m.p * 10.0f);
       uint64_t e = m.e_wh > 0 ? (uint64_t)(m.e_wh + 0.5) : 0;
@@ -215,20 +231,27 @@ static void push_task(void *) {
       r.pf_c = (uint8_t)(m.pf * 100);
       r.rssi = (int8_t)(w ? WiFi.RSSI() : 0);
       bool sent = false;
-      if (w && S.server) {
-        if (flush_backlog(name)) {
-          int code = http_post(g_cfg.url, "/readings", g_cfg.key, json_one(r, name), nullptr);
-          if (code >= 200 && code < 300) { sent = true; last_push_ms = millis(); }
-          else { S.server = false; Serial.printf("[net] push failed: %d\n", code); }
-        } else { S.server = false; }
+      if (w && S.server && clk && backlog_ok) {
+        int code = http_post(g_cfg.url, "/readings", g_cfg.key, json_one(r, name), nullptr);
+        if (code >= 200 && code < 300) { sent = true; last_push_ms = millis(); offline_n = 0; }
+        else { S.server = false; Serial.printf("[net] push failed: %d\n", code); }
       }
-      if (!sent) buf_append(r);
+      if (!sent) {                                    // keep it for later: every reading for the first hour, then one per 30 s
+        if (offline_n < FULL_RATE_RECORDS || now - last_store_ms >= THIN_MS) { store.push(r, clk); last_store_ms = now; }
+        offline_n++;
+      }
     }
   }
 }
 
 void net_begin_run() {
   spiffs_ok = SPIFFS.begin(true);
+  if (spiffs_ok) {
+    SPIFFS.remove("/buf.bin");                     // the first firmware's single-file buffer: its format has no way to repair timestamps
+    SPIFFS.remove("/buf.tmp");
+    store.mount();
+    Serial.printf("[net] offline store: %u readings, %u lost to an unknown clock earlier\n", (unsigned)store.count(), (unsigned)store.dropped_unsynced);
+  }
   S.last_push_s = -1;
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
