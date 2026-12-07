@@ -1,0 +1,46 @@
+:root {
+  --bg: #0f1419; --card: #171e27; --line: #2a3542; --fg: #e6edf3; --mute: #8b98a5;
+  --acc: #58d68d; --acc-fg: #04210f; --warn: #e3b341; --bad: #ff7b72; --info: #58a6ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-text-size-adjust: 100%; }
+#app { max-width: 520px; margin: 0 auto; padding: 16px 16px 48px; padding-bottom: max(48px, env(safe-area-inset-bottom)); }
+header { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
+header h1 { font-size: 19px; margin: 0; }
+header .sub { color: var(--mute); font-size: 13px; margin-left: auto; }
+.steps { display: flex; gap: 6px; margin-bottom: 16px; }
+.steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.steps i.done { background: var(--acc); } .steps i.now { background: var(--info); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+h2 { font-size: 18px; margin: 0 0 4px; }
+p.lead { color: var(--mute); margin: 0 0 14px; font-size: 14px; }
+label { display: block; font-size: 13px; color: var(--mute); margin: 12px 0 4px; }
+input, select { width: 100%; padding: 12px; font: inherit; color: var(--fg); background: #0d1117; border: 1px solid var(--line); border-radius: 8px; }
+input:focus, select:focus { outline: 2px solid var(--info); outline-offset: 1px; }
+input.code { font-size: 26px; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: 10px; } .row > * { flex: 1; min-width: 0; }
+button { font: inherit; font-weight: 600; padding: 13px 16px; border-radius: 10px; border: 1px solid var(--line); background: #202a36; color: var(--fg); cursor: pointer; width: 100%; margin-top: 10px; }
+button.primary { background: var(--acc); color: var(--acc-fg); border-color: var(--acc); }
+button.link { background: none; border: none; color: var(--info); padding: 8px; font-weight: 500; }
+button:disabled { opacity: 0.5; cursor: default; }
+.msg { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 14px; border: 1px solid var(--line); }
+.msg.bad { border-color: var(--bad); color: var(--bad); } .msg.warn { border-color: var(--warn); color: var(--warn); } .msg.ok { border-color: var(--acc); color: var(--acc); }
+.msg ul { margin: 4px 0 0; padding-left: 18px; }
+.nets { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.net { display: flex; align-items: center; gap: 10px; padding: 12px; width: 100%; margin: 0; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; font-weight: 500; }
+.net:last-child { border-bottom: 0; } .net.sel { background: #1d2a1f; outline: 2px solid var(--acc); outline-offset: -2px; }
+.net .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .net .r { color: var(--mute); font-size: 13px; }
+.bars { letter-spacing: 1px; color: var(--acc); }
+.prog { list-style: none; padding: 0; margin: 10px 0 0; }
+.prog li { display: flex; gap: 10px; padding: 8px 0; color: var(--mute); border-bottom: 1px solid var(--line); }
+.prog li:last-child { border: 0; } .prog li.now { color: var(--fg); } .prog li.ok { color: var(--acc); } .prog li.fail { color: var(--bad); }
+.prog .ic { width: 22px; text-align: center; }
+.spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--info); border-radius: 50%; animation: sp 0.8s linear infinite; vertical-align: -2px; }
+@keyframes sp { to { transform: rotate(360deg); } }
+dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+dt { color: var(--mute); } dd { margin: 0; overflow-wrap: anywhere; }
+details { margin-top: 12px; } summary { color: var(--info); cursor: pointer; font-size: 14px; }
+.hint { color: var(--mute); font-size: 12px; margin-top: 4px; }
+.pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--warn); color: var(--warn); }
+.big { text-align: center; padding: 22px 0 6px; } .big .tick { font-size: 54px; color: var(--acc); line-height: 1; }

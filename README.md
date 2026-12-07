@@ -2,7 +2,7 @@
 
 A wall-mounted energy monitor. A **PZEM-004T v3** meter feeds an **ESP32-3248S035** (3.5" 320x480 touch display). The device shows live readings and pushes them to a server over Wi-Fi.
 
-Wi-Fi, the server address and the device key are **not typed on the device**. A phone app pairs with the ESP32 over Bluetooth LE and sends them, the way a Bardi smart-home device is set up.
+Wi-Fi, the server address and the device key are **not typed on the device**. A web page on a phone (Chrome, Web Bluetooth) pairs with the ESP32 over Bluetooth LE and sends them, the way a Bardi smart-home device is set up.
 
 ```
   mains ── PZEM-004T v3 ──UART──► ESP32-3248S035 ──Wi-Fi / HTTPS──► your server
@@ -21,10 +21,10 @@ Wi-Fi, the server address and the device key are **not typed on the device**. A 
 | Firmware (display UI, meter drivers, BLE pairing, uploader, offline buffer) | `src/` | Source complete. See "Verification" below. |
 | Meter profile tests (host side) | `tools/` | Working. `make -C tools test`, 301 checks. |
 | UI simulator (host-side layout check) | `sim/` | Working. 18 screens x 2 languages, 0 layout problems. |
-| Test server | `server/` | **Not written yet** (empty folder). The API it must serve is specified below. |
-| Mobile app (React Native + Expo, Android) | `app/` | **Not written yet** (empty folder). The pairing protocol it must speak is specified below. |
+| Test server (Node, no dependencies) | `server/` | Working. `npm test` in `server/`, 11 tests. See [server/README.md](server/README.md). |
+| Pairing web app (TypeScript, Web Bluetooth) | `app/` | Working in a browser against a simulated device, and against an independent implementation of the protocol (18 tests, 25 browser checks). **Never run against a real device.** See [app/README.md](app/README.md). |
 
-Because the server and the app do not exist yet, a full end-to-end run is not possible from this repo today. You can already build and flash the firmware, run it with the simulated meter, and look at every screen.
+Everything needed for an end-to-end run is in the repo: flash the firmware, start the server, pair from Chrome. That run has not been done yet, so expect small fixes on the first real attempt. Without hardware you can still build and flash the firmware, run it with the simulated meter, look at every screen, and walk through pairing against the app's simulated device.
 
 ### Verification
 
@@ -279,9 +279,18 @@ Use `sim` on a bench with no PZEM and no mains. Use `release` for anything deplo
 
 The first build downloads the pinned platform (`espressif32@6.12.0`) and the libraries (TFT_eSPI, LVGL 8.3, ArduinoJson). Expect it to take several minutes and a few GB of RAM while linking. If the build is killed (exit code 137), close other apps and run it again.
 
-### 3. First boot
+### 3. Start the server and open the pairing page
 
-A fresh device has nothing saved, so it starts in **setup mode** and shows the pairing screen: a QR code, the device name (`REC-XXXX`, from the MAC address) and a 6-digit pairing code. Everything after that is done from the phone app.
+```bash
+cd app && npm install && npm run build      # once
+cd ../server && npm start                   # dashboard on :8787, pairing page at /app/
+```
+
+Open <http://localhost:8787/app/> in Chrome (on the computer, or on an Android phone through `adb reverse`, see [app/README.md](app/README.md)). The server prints the address the device must use, for example `http://192.168.1.20:8787/v1`. The default device key is `demo-key`.
+
+### 4. First boot and pairing
+
+A fresh device has nothing saved, so it starts in **setup mode** and shows the pairing screen: a QR code, the device name (`REC-XXXX`, from the MAC address) and a 6-digit pairing code. Everything after that is done from the pairing web app (step 3 above).
 
 To start over at any time: Settings tab (asks for the PIN), then **Re-pair device** and confirm. This erases the saved Wi-Fi, device key and site name and restarts in setup mode. Erasing the flash (`pio run -t erase`) does the same.
 
@@ -333,7 +342,7 @@ The screen dims to 15 % after 60 s without a touch (not in setup mode).
 
 ---
 
-## Pairing protocol (what the phone app must implement)
+## Pairing protocol (implemented by `app/`)
 
 The device uses Espressif's **protocomm** over BLE with **security 1**, plus one custom endpoint named `rec-cfg`.
 
@@ -441,7 +450,7 @@ Limits worth knowing: Wi-Fi join times out after 20 s, a failed DHCP after 10 s,
 
 ---
 
-## Server API (what `server/` must implement)
+## Server API (implemented by `server/`)
 
 The base URL is whatever the app sent in `url`. Every request carries `Authorization: Bearer <device key>` and `Content-Type: application/json`.
 
@@ -543,8 +552,8 @@ src/
   ui/model.h              data the UI reads (UiModel) and callbacks it calls (UiActions)
 sim/                      host-side renderer and layout checker
 tools/                    host-side tests for the meter profiles (make -C tools test)
-server/                   test server (to be written)
-app/                      Expo mobile app (to be written)
+server/                   test server: device API, dashboard, serves the web app (Node, no dependencies)
+app/                      pairing web app (Vite + TypeScript, Web Bluetooth), simulated device, tests
 docs/screens/            UI screenshots used by this README (copied from sim/out)
 docs/power-meter-research.md   industrial meter registers and decisions
 ```
@@ -573,7 +582,7 @@ docs/power-meter-research.md   industrial meter registers and decisions
 
 - **PZEM pins (IO35 / IO22)** are a best guess for this board. Verify before wiring.
 - **BLE handshake** is implemented against Espressif's protocomm. It has not yet been run against a phone, and the Arduino core in use must expose `protocomm_ble`. If the link step fails on those symbols, switch to the ESP-IDF component or to NimBLE with the same GATT layout.
-- **Server and app** are not written yet (see Status).
+- **Web app on real hardware:** the pairing page has never talked to a real device, and Web Bluetooth itself has never run (no Bluetooth-capable browser was available). Chrome on Android and desktop Chrome/Edge are the only browsers that can do it. iPhones cannot. A page opened over plain `http://` from another machine cannot use Bluetooth at all: see [app/README.md](app/README.md) for five ways to open it securely.
 - **Touch calibration and LED pins** were copied from `washable-node` and not re-checked here.
 - No OTA update (the flash layout is one 3 MB app slot, because the image does not fit two OTA slots), no multiple meters per device, no cost or tariff display.
 - **Industrial meters** over RS-485 Modbus (Eastron SDM, Carlo Gavazzi EM210/EM340, Lovato DMED, Siemens PAC1600/PAC3x00, ABB B23/B24, Chint DTSU666, Schneider iEM3x50, plus the PZEM) are implemented as read-only profiles and pass the host tests, but **none has run on a real meter or on this board's RS-485 pins yet**. Selec, Socomec and Schneider PM2100/PM5100 have no profile. Details and open guesses: [docs/power-meter-research.md](docs/power-meter-research.md).
