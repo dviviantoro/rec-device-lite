@@ -22,8 +22,9 @@ Written 2026-12-06. Register tables below were read from the vendor documents li
 | Lovato | DMED (I315IGB08_22) | **Register table read**. DMG manual read for protocol rules only, not the register table. |
 | Siemens | 7KT PAC1600 (manual 08/2018), PAC2200CLP (12/2022), PAC3120/PAC3220 (10/2019), PAC3200 (12/2016), PAC4200 | **Register table read** |
 | ABB | B23/B24 (2CMC485003M0201 rev A) | **Register table read**. M4M manual read for frame format only. |
-| Chint | DTSU666 protocol doc (Sungrow-hosted copy) | **Partly read.** Addresses, defaults and types read, but scale factors are not in the text I could extract, and a second map generation exists. See section 3. |
+| Chint | DTSU666 user manual ZTY0.464.1541 (11/2022), plus the Sungrow-hosted protocol sheet | **Register table read** (float32 map at `0x2000`, scale factors printed). A second, older map generation exists (the Sungrow sheet). See section 3. |
 | Schneider Electric | iEM3150/3155/3250/3255/3350/3355 (DOCA0005EN-14, 08/2023) | **Register table read** |
+| Carlo Gavazzi | EM330/EM340 (EM300 series protocol v2 r13, EM24-IS SFA/SFB, EM210) | **Register tables read** |
 | Schneider Electric | PM2100, PM5100 | **Documents located only.** The manuals are on Schneider's site, but its servers answer scripted downloads with "Access Denied" (not bypassed), so no register addresses were read. |
 | Selec | MFM384, EM3490, EM2M | **Not verified.** Only third-party hints, and I found no official map for EM3490 or EM2M. |
 | Socomec | COUNTIS E, DIRIS A | **Not verified.** Socomec's own table pages are behind a bot check, which I did not try to bypass. Only third-party hints. |
@@ -36,7 +37,7 @@ Written 2026-12-06. Register tables below were read from the vendor documents li
 |---|---|---|---|---|---|---|
 | Eastron SDM630 | RS-485 RTU | 04 (input) | 0-based, 2 regs per value | float32 | high word first (default, switchable) | address 1, 9600, 8N1 (baud 2400 to 38400) |
 | Eastron SDM120 | RS-485 RTU | 04 (input) | 0-based | float32 | high word first | address 1, **2400**, 8N1 (1200 to 9600 selectable) |
-| Chint DTSU666 | RS-485 RTU | 03 | 0-based | see section 3 | see section 3 | address **254**, 9600, no parity, 1 stop |
+| Chint DTSU666 (user manual map) | RS-485 RTU | 03 (write 10) | 0-based | float32 with scale in the table | high word first ("ABCD") | address **1** (the Sungrow-branded sheet says 254), 9600, n.1 |
 | Carlo Gavazzi EM210 | RS-485 RTU | 03 or 04 | 0-based (physical address) | INT32 and INT16, scaled | **low word first** | set at the meter. Baud register 0 = 9600 (default), parity 0 = none |
 | Carlo Gavazzi EM24-IS SFA | RS-485 RTU | 03 or 04 | 0-based | INT32 and INT16, scaled | **low word first** | baud register 0 = 4800, 1 = 9600. 1 stop bit, no parity, fixed |
 | Lovato DMED | RS-485 RTU (ASCII and TCP on some models) | 04 (03 also works) | 0-based, **request address minus 1** per the manual's example | unsigned or signed 32-bit, 64-bit for energy, scaled | high word first | set at the meter (setup menu) |
@@ -76,12 +77,22 @@ Gotcha seen in the field: using the SDM630 map on an SDM120 returns zeros for th
 
 ### Chint (DTSU666, DDSU666)
 
-The document I read is a protocol sheet for the **DTSU666 as supplied with Sungrow inverters**. Findings:
+**User manual map (ZTY0.464.1541, used by the firmware).** Modbus RTU, function 03 (read) and 10 (write), factory address **1**, **9600 baud, no parity, 1 stop bit** (n.1), baud selectable 1200 to 9600. Floats are IEEE 754 single precision, byte order "ABCD" (high word first). The table lists a scale next to each unit; the value to display is the register value times that scale.
 
-- Modbus RTU, **function 03** (read) and 10 (write), **factory address 254, 9600 baud, no parity, 1 stop bit**. Address and baud are readable and writable at `0x003F` (high byte address 1 to 247, low byte baud: 1 = 9600, 2 = 4800, 3 = 2400, 4 = 1200). Parity and stop bits at `0x0095`.
-- Key registers: phase voltages `0x0061` to `0x0063`, phase currents `0x0064` to `0x0066`, frequency `0x0077`, total active power `0x016A` (4 bytes), total power factor `0x017F`, total active energy `0x0000` (4 bytes), forward (import) active energy `0x000A`, reverse (export) `0x0014`. The doc's "Length" column is in bytes (voltage 2 = one register, energy 4 = two registers).
-- **Not in the text I could extract:** the scale factors and signedness. Do not guess them. Read them from the manual's appendix for your exact meter, or confirm by comparing with the meter display.
-- **Two map generations are in circulation.** A second, widely used DTSU666 map starts at `0x2000` with float32 values (`0x2000` is the line voltage Uab block) and a different order of quantities. Search results also report that at least one variant differs from the `0x2000` map on what a given address means (active versus reactive power). A device must read the model's own map. The DDSU666 (single-phase) manual lists DL/T 645-2007 as its **default protocol** and Modbus RTU as an option, so the meter may need to be switched to Modbus first.
+| Quantity | Address | Regs | Type | Scale |
+|---|---|---|---|---|
+| Voltage Uab / Ubc / Uca | `0x2000` / `0x2002` / `0x2004` | 2 | float32 | x 0.1 V |
+| Voltage Ua / Ub / Uc | `0x2006` / `0x2008` / `0x200A` | 2 | float32 | x 0.1 V (invalid on a three-wire network) |
+| Current Ia / Ib / Ic | `0x200C` / `0x200E` / `0x2010` | 2 | float32 | x 0.001 A |
+| Active power, total | `0x2012` | 2 | float32 | x 0.1 W |
+| Power factor, total | `0x202A` | 2 | float32 | x 0.001 (sign: inductive / capacitive) |
+| Frequency | `0x2044` | 2 | float32 | x 0.01 Hz |
+| Forward active energy, total | `0x101E` | 2 | float32 | kWh |
+
+- The manual does **not** say whether the `0x2000` block is primary or secondary side when a CT or VT ratio is set. The firmware applies no ratio. Check against the display when the ratio is not 1.
+- Address and baud are in the meter's settings. The manual's own register table lists `0x0006` current ratio, `0x0007` voltage ratio and `0x0002` energy reset (a write, never done by this firmware).
+- **Another map is in circulation.** The Sungrow-branded protocol sheet I read earlier uses a different layout (phase voltages `0x0061` to `0x0063`, total active power `0x016A`, forward energy `0x000A`, **factory address 254**) with no scale factors in its text. Meters sold with an inverter may carry that map. The firmware profile `dtsu666` is the user manual map only. If a meter answers with an exception at `0x2006`, it is probably the other generation.
+- A forum thread reports that on the single-phase DDSU666 `0x2006` is reactive power, not active power. The DDSU666 is **not** covered by the profile.
 
 ### Carlo Gavazzi (EM210, EM24, EM340/EM330)
 
@@ -100,7 +111,7 @@ Function 03 and 04 are identical. **32-bit values are low word first** (the docu
 
 - **EM210:** reads of up to 61 registers per request. Serial config in holding registers: address `0x2000` (1 to 247), baud `0x2001` (0 = 9.6 kbps default, 1 = 19.2, 2 = 38.4, 3 = 57.6, 4 = 115.2), parity `0x2002` (0 = none default, 1 = even).
 - **EM24-IS SFA/SFB:** same style, different addresses: voltage L1-N `0x0000`, current L1 `0x000C`, PF `0x0032` (INT16, x 1000), Hz `0x0037` (x 10), total import kWh `0x003E` (x 10). Address `0x110A`, baud `0x110B` (0 = 4800, 1 = 9600), fixed 1 stop bit and no parity. At most 11 registers per request. I did not see a total active power row in the part of the table I read.
-- **EM340/EM330:** the manufacturer's protocol document was not retrievable in this research (only a third-party copy was listed). Needs a follow-up.
+- **EM330/EM340 (and ET330/ET340)**, EM300 series protocol v2 r13: functions 03 and 04, INT32/UINT64 **low word first**, at most **50 registers per request**. The layout matches the EM210 for every row used here: voltage L-N system `0x0024` (V x 10), current L1 to L3 `0x000C` (A x 1000), active power system `0x0028` (W x 10), PF system `0x0031` (INT16, x 1000), frequency `0x0033` (INT16, **Hz x 10**), import energy total `0x0034` (kWh x 10). Serial settings are holding registers `0x2000` address (default 1), `0x2001` baud (1 = 9.6 kbps default, 2 = 19.2, 3 = 38.4, 4 = 57.6, 5 = 115.2), `0x2002` parity (1 = none default, 2 = even), `0x2003` stop bits. Energy on EM340 units made from October 2018 also has 3-decimal totalizers.
 - The family has several protocol documents (EM24-DIN, EM24-IS, EM210, EM100/ET100 single-phase). **Match the document to the exact model.**
 
 ### Lovato (DMED energy meters, DMG analyzers)
@@ -255,11 +266,13 @@ Profiles live in `src/meter_profiles.cpp`. The Modbus framing, decoding and read
 | `em210` | Carlo Gavazzi EM210 | Low word first. The table gives the frequency weight as whole hertz, so frequency has 1 Hz resolution. Check it against the meter display. |
 | `dmed330` | Lovato DMED330 | Wire address is the table address minus one. Default address and baud are guesses. |
 | `pac1600` | Siemens 7KT PAC1600 | Same table as the DMED in the rows used. The minus-one address rule is assumed, not confirmed. |
+| `em340` | Carlo Gavazzi EM330/EM340 | Same layout as the EM210 with frequency x 0.1. Max 50 registers per request (the meter limit). |
+| `dtsu666` | Chint DTSU666 | User manual float32 map. Voltage is phase A only, CT/VT ratio not applied, the other map generation is not covered. |
 | `b23` | ABB B23/B24 | High word first assumed (the manual does not say). Voltage is L1-N only. |
 | `pac3x00` | Siemens PAC3120 / PAC3200 / PAC4200 | Float32 table plus float64 energy (tariff 1 + 2). Wire address assumed to be offset minus 1. Defaults are the PAC3120 delivery state (address 126, 19200, 8N2). |
 | `iem3x50` | Schneider iEM3150 to iEM3355 | Float32, power in kW, quadrant-coded power factor, 64-bit Wh. Default serial settings are guesses. |
 
-Not included: Schneider PM2100 and PM5100 (manuals blocked, see above), Carlo Gavazzi EM24-IS (the table I read has no active power row), EM24-DIN and EM340 (protocol documents not read), and Chint, Selec and Socomec (not verified).
+Not included: Schneider PM2100 and PM5100 (manuals blocked, see above), Carlo Gavazzi EM24-IS (the table has no active power row) and EM24-DIN (protocol not read), Selec (the MFM384 datasheet lists the interface only, and I found no official register map; the third-party page builds its table with a script), and Socomec (the register tables are on pages behind a bot check, not bypassed; the E23/E24 manual only points there).
 
 Behaviour: every meter except the PZEM is read only. Total energy is carried as a 48-bit Wh counter in the offline buffer and the upload, so large industrial counters do not wrap. Power can be negative while exporting; power factor is shown as its absolute value.
 

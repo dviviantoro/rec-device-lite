@@ -212,7 +212,7 @@ static void test_quadrant_and_ranges() {
 }
 
 static void test_profile_table() {
-  CHECK(mp_count() >= 9, "profile count %d", mp_count());
+  CHECK(mp_count() >= 11, "profile count %d", mp_count());
   for (int i = 0; i < mp_count(); i++) {
     const MeterProfile *p = mp_at(i);
     CHECK(p->fc == 3 || p->fc == 4, "%s function code", p->key);

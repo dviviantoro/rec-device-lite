@@ -19,7 +19,7 @@ Wi-Fi, the server address and the device key are **not typed on the device**. A 
 | Part | Folder | State |
 |---|---|---|
 | Firmware (display UI, meter drivers, BLE pairing, uploader, offline buffer) | `src/` | Source complete. See "Verification" below. |
-| Meter profile tests (host side) | `tools/` | Working. `make -C tools test`, 246 checks. |
+| Meter profile tests (host side) | `tools/` | Working. `make -C tools test`, 301 checks. |
 | UI simulator (host-side layout check) | `sim/` | Working. 18 screens x 2 languages, 0 layout problems. |
 | Test server | `server/` | **Not written yet** (empty folder). The API it must serve is specified below. |
 | Mobile app (React Native + Expo, Android) | `app/` | **Not written yet** (empty folder). The pairing protocol it must speak is specified below. |
@@ -576,7 +576,7 @@ docs/power-meter-research.md   industrial meter registers and decisions
 - **Server and app** are not written yet (see Status).
 - **Touch calibration and LED pins** were copied from `washable-node` and not re-checked here.
 - No OTA update (the flash layout is one 3 MB app slot, because the image does not fit two OTA slots), no multiple meters per device, no cost or tariff display.
-- **Existing industrial meters** (Eastron, Carlo Gavazzi, Lovato, Siemens, ABB, and others) over RS-485 Modbus are researched in [docs/power-meter-research.md](docs/power-meter-research.md) but not implemented yet. The firmware reads a PZEM-004T only.
+- **Industrial meters** over RS-485 Modbus (Eastron SDM, Carlo Gavazzi EM210/EM340, Lovato DMED, Siemens PAC1600/PAC3x00, ABB B23/B24, Chint DTSU666, Schneider iEM3x50, plus the PZEM) are implemented as read-only profiles and pass the host tests, but **none has run on a real meter or on this board's RS-485 pins yet**. Selec, Socomec and Schneider PM2100/PM5100 have no profile. Details and open guesses: [docs/power-meter-research.md](docs/power-meter-research.md).
 
 ---
 

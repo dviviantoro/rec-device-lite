@@ -36,6 +36,13 @@ static const MeterProfile PROFILES[] = {
    F(0x0024, MF_I32, 0.1), S3(0x000C, MF_I32, 0.001), F(0x0028, MF_I32, 0.1), F(0x0033, MF_I16, 1.0), F(0x0031, MF_I16, 0.001),
    F(0x0034, MF_I32, 100.0)},
 
+  // Carlo Gavazzi EM330/EM340 and ET330/ET340 (EM300 series protocol v2 r13): same INT32 low-word-first layout as the EM210,
+  // frequency weight Hz*10 (the EM210 table says whole hertz). Function 03 and 04, address on the wire as printed.
+  // The meter accepts at most 50 words per request. Defaults: address 1, 9600, no parity, 1 stop bit.
+  {"em340", "Carlo Gavazzi EM330/EM340", 4, true, 0, 1, 9600, 0, 40, 16, 0, false, false,
+   F(0x0024, MF_I32, 0.1), S3(0x000C, MF_I32, 0.001), F(0x0028, MF_I32, 0.1), F(0x0033, MF_I16, 0.1), F(0x0031, MF_I16, 0.001),
+   F(0x0034, MF_I32, 100.0)},
+
   // Lovato DMED330 (I315IGB08_22): FC04, unsigned/signed 32-bit high word first. The manual's own examples send
   // the table address minus one, hence addr_off = -1. Address and baud defaults are guesses: set them in the app.
   {"dmed330", "Lovato DMED330", 4, false, -1, 1, 9600, 0, 40, 16, 0, false, false,
@@ -53,6 +60,14 @@ static const MeterProfile PROFILES[] = {
   {"b23", "ABB B23/B24", 3, false, 0, 1, 9600, 0, 40, 10, 0, false, false,
    F(0x5B00, MF_U32, 0.1), S3(0x5B0C, MF_U32, 0.01), F(0x5B14, MF_I32, 0.01), F(0x5B2C, MF_U16, 0.01), F(0x5B3A, MF_I16, 0.001),
    F(0x5000, MF_U64, 10.0)},
+
+  // Chint DTSU666 (manual ZTY0.464.1541): FC03, IEEE754 float32 "ABCD" (high word first), address as printed.
+  // Table scales: V x0.1, I x0.001, P x0.1, PF x0.001, f x0.01. Energy at 0x101E is forward active kWh. Voltage is phase A only
+  // (the line-to-line registers are the only others), so use a four-wire network. Defaults: address 1, 9600, n.1.
+  // CT and VT ratios are not applied. Whether the 0x2000 block is primary or secondary side is not clear from the manual.
+  {"dtsu666", "Chint DTSU666", 3, false, 0, 1, 9600, 0, 40, 8, 0, false, false,
+   F(0x2006, MF_F32, 0.1), S3(0x200C, MF_F32, 0.001), F(0x2012, MF_F32, 0.1), F(0x2044, MF_F32, 0.01), F(0x202A, MF_F32, 0.001),
+   F(0x101E, MF_F32, 1000.0)},
 
   // Siemens SENTRON PAC3120 (built-in RS-485), PAC3200 and PAC4200 (RS-485 expansion module): the same float32 table.
   // Offsets in the manual start at 1, so the wire address is offset - 1 (assumed, the manual does not give an example frame).
