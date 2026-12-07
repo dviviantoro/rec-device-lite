@@ -61,7 +61,7 @@ I have not tried this on a phone. If Chrome still hides Bluetooth on the page af
 
 ### D. Host the built page on any HTTPS static host
 
-The page only needs to be delivered securely. It does not send anything to the host, and the readings go from the device to your server. `npm run build` writes `app/dist/`, which can be uploaded to GitHub Pages, Netlify or similar. Paths are relative, so it works under a sub-path. This repository does not publish anything for you.
+The page only needs to be delivered securely. It does not send anything to the host, and the readings go from the device to your server. `npm run build` writes `app/dist/`, which can be uploaded to GitHub Pages, Netlify or similar. Paths are relative, so it works under a sub-path. This repository includes a workflow (`.github/workflows/pages.yml`) that tests, builds and publishes it to GitHub Pages on every push that changes `app/`. Turn it on once under *Settings, Pages, Source: GitHub Actions*. The page is then at `https://dviviantoro.github.io/rec-device-lite/`. Pages on a private repository needs a paid GitHub plan.
 
 ### E. Chrome flag (for a quick test on a trusted network)
 
