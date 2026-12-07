@@ -12,7 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@noble/curves": "^2.5.0"
+    "@noble/curves": "^2.5.0",
+    "esp-web-tools": "^10.5.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

@@ -5,6 +5,7 @@ import { PairingError } from '../protocomm/sec1';
 import { RecClient, DeviceError } from '../rec/client';
 import { MockDevice, type MockScenario } from '../mock/mockDevice';
 import { validateConfig } from '../rec/validate';
+import { flasherCard } from './flasher';
 import { BAUDS, PARITY_LABELS, type DeviceConfig, type DeviceStatus, type MeterInfo, type WifiNet } from '../rec/types';
 
 const STEPS = ['Connect', 'Wi-Fi', 'Server', 'Meter', 'Send'];
@@ -133,6 +134,8 @@ function renderConnect() {
         return { t: m, name: m.name };
       }, true); } }, 'Start with the simulated device'),
     ),
+
+    flasherCard(),
   );
   if (params.get('code')) code.value = params.get('code')!;
 }

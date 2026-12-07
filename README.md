@@ -22,7 +22,7 @@ Wi-Fi, the server address and the device key are **not typed on the device**. A 
 | Meter profile tests (host side) | `tools/` | Working. `make -C tools test`, 301 checks. |
 | UI simulator (host-side layout check) | `sim/` | Working. 18 screens x 2 languages, 0 layout problems. |
 | Test server (Node, no dependencies) | `server/` | Working. `npm test` in `server/`, 11 tests. See [server/README.md](server/README.md). |
-| Pairing web app (TypeScript, Web Bluetooth) | `app/` | Working in a browser against a simulated device, and against an independent implementation of the protocol (18 tests, 25 browser checks). **Never run against a real device.** See [app/README.md](app/README.md). |
+| Pairing web app (TypeScript, Web Bluetooth) | `app/` | Working in a browser against a simulated device, and against an independent implementation of the protocol (21 tests, 33 browser checks), and can flash the firmware to a fresh ESP32 from desktop Chrome. **Never run against a real device.** See [app/README.md](app/README.md). |
 
 Everything needed for an end-to-end run is in the repo: flash the firmware, start the server, pair from Chrome. That run has not been done yet, so expect small fixes on the first real attempt. Without hardware you can still build and flash the firmware, run it with the simulated meter, look at every screen, and walk through pairing against the app's simulated device.
 

@@ -1,10 +1,12 @@
-# Publishes the pairing web app (app/) to GitHub Pages. Needs Settings > Pages > Source = "GitHub Actions" once.
-name: Pairing web app to GitHub Pages
+# Builds the firmware, then publishes the pairing web app (app/) plus the firmware files for its
+# "Install the firmware from this page" button to GitHub Pages.
+# Needs Settings > Pages > Source = "GitHub Actions" once.
+name: Pairing web app and firmware to GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/pages.yml']
+    paths: ['app/**', 'src/**', 'data/**', 'platformio.ini', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -17,13 +19,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - run: pip install platformio
+      - name: Host tests for the meter profiles
+        run: make -C tools test
+      - name: Build the default environment (http:// server URLs allowed)
+        run: pio run -e esp32-3248s035
+      - name: Collect the flash files and the manifest
+        run: node app/scripts/collect-firmware.mjs .pio/build/esp32-3248s035 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin firmware-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: firmware-out
+          if-no-files-found: error
+
   build:
+    needs: firmware
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: app/public/firmware
       - uses: actions/setup-node@v4
         with:
           node-version: 22

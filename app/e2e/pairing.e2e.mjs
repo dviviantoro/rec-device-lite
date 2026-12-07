@@ -81,6 +81,30 @@ try {
     check(await noOverflow(page), 'final screen fits the width');
   }
 
+  // ---- flasher card (Web Serial may be missing in headless Chromium; then the card must say so)
+  {
+    const page = await newPage();
+    await page.goto(base);
+    await page.locator('summary', { hasText: 'Fresh ESP32' }).click();
+    const hasSerial = await page.evaluate(() => 'serial' in navigator);
+    if (hasSerial) {
+      await page.locator('esp-web-install-button').waitFor({ timeout: 10000 });
+      check((await page.locator('esp-web-install-button button[slot=activate]').innerText()).startsWith('Install firmware'), 'flasher button shown with the firmware version');
+      check(await page.evaluate(() => !!customElements.get('esp-web-install-button')), 'flasher element registered');
+    } else {
+      await page.locator('.msg.warn', { hasText: 'Web Serial' }).waitFor({ timeout: 10000 });
+      check(true, 'without Web Serial the card explains it');
+    }
+    const m = await page.evaluate(async () => (await fetch('./firmware/manifest.json')).json());
+    check(m.builds[0].parts.length === 4 && m.builds[0].parts[3].offset === 0x10000, 'manifest served with the four flash parts');
+    for (const part of m.builds[0].parts) {
+      const size = await page.evaluate(async (f) => (await (await fetch('./firmware/' + f)).arrayBuffer()).byteLength, part.path);
+      check(size > 1000, `${part.path} is served (${size} bytes)`);
+    }
+    check(await noOverflow(page), 'flasher card fits the width');
+    await shot(page, '0-flasher');
+  }
+
   // ---- input checks
   {
     const page = await newPage();

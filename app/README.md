@@ -61,11 +61,23 @@ I have not tried this on a phone. If Chrome still hides Bluetooth on the page af
 
 ### D. Host the built page on any HTTPS static host
 
-The page only needs to be delivered securely. It does not send anything to the host, and the readings go from the device to your server. `npm run build` writes `app/dist/`, which can be uploaded to GitHub Pages, Netlify or similar. Paths are relative, so it works under a sub-path. This repository includes a workflow (`.github/workflows/pages.yml`) that tests, builds and publishes it to GitHub Pages on every push that changes `app/`. Turn it on once under *Settings, Pages, Source: GitHub Actions*. The page is then at `https://dviviantoro.github.io/rec-device-lite/`. Pages on a private repository needs a paid GitHub plan.
+The page only needs to be delivered securely. It does not send anything to the host, and the readings go from the device to your server. `npm run build` writes `app/dist/`, which can be uploaded to GitHub Pages, Netlify or similar. Paths are relative, so it works under a sub-path. This repository includes a workflow (`.github/workflows/pages.yml`) that builds the firmware, tests and builds the page, and publishes both to GitHub Pages on every push that changes `app/`, `src/`, `data/` or `platformio.ini`. Turn it on once under *Settings, Pages, Source: GitHub Actions*. The page is then at `https://dviviantoro.github.io/rec-device-lite/`. Pages on a private repository needs a paid GitHub plan.
 
 ### E. Chrome flag (for a quick test on a trusted network)
 
 In Chrome on the phone open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<computer-ip>:8787`, enable it and restart Chrome. It weakens the browser's protection, so undo it afterwards.
+
+## Flashing a fresh ESP32 from the page
+
+The first screen has a card **Fresh ESP32? Install the firmware from this page**. It uses ESP Web Tools (esptool-js over **Web Serial**) to write the bootloader, partition table and firmware to a board connected by USB, erasing everything first.
+
+- It needs **Chrome or Edge on a computer**. Chrome on Android, Safari and Firefox have no Web Serial. Flash from a computer, then pair from the phone.
+- It needs a USB cable that carries data. If it cannot connect, hold the BOOT button while it tries.
+- The firmware files are published with the page: the GitHub workflow builds the default environment (`esp32-3248s035`, `http://` server addresses allowed), and `scripts/collect-firmware.mjs` writes `firmware/manifest.json` with the offsets of the `huge_app` layout (`0x1000` bootloader, `0x8000` partitions, `0xe000` boot_app0, `0x10000` firmware).
+- A local `npm run build` has no firmware, so the card says so. To add it: `pio run` in the repo root, then `node scripts/collect-firmware.mjs ../.pio/build/esp32-3248s035 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin`, then build again. `public/firmware/` is not committed.
+- The `release` build (https-only) is not offered. Flash it with `pio run -e release -t upload`.
+
+Not verified: the browser flash itself has never been run on a board (no board and no serial port were available). The checks cover the manifest, the offsets against the board's partition table, that the four files are served, and that the install button appears.
 
 ## Using it
 
@@ -87,8 +99,8 @@ The simulated device uses the same crypto libraries as the page, so it proves th
 
 Done and repeatable:
 
-- `npm test` (18 tests): the page's **security 1 handshake and encryption against a device written with Node's own crypto (OpenSSL)**, which is not the library the page uses. It covers messages of odd lengths, so the shared keystream stays in step, unicode, a 400-byte request, a wrong code, no code, a lost reply, and calls issued at the same time. It also runs the whole pairing flow and failure cases against the simulated device, and checks the settings against the firmware's own limits.
-- `node e2e/pairing.e2e.mjs` (needs `npm i -D playwright` and `npx playwright install chromium`): drives the real page in headless Chromium on a phone-size screen through the happy path, input checks, both failure scenarios with retry, and a wrong pairing code. 25 checks, no console errors.
+- `npm test` (21 tests): the page's **security 1 handshake and encryption against a device written with Node's own crypto (OpenSSL)**, which is not the library the page uses. It covers messages of odd lengths, so the shared keystream stays in step, unicode, a 400-byte request, a wrong code, no code, a lost reply, and calls issued at the same time. It also runs the whole pairing flow and failure cases against the simulated device, and checks the settings against the firmware's own limits.
+- `node e2e/pairing.e2e.mjs` (needs `npm i -D playwright` and `npx playwright install chromium`): drives the real page in headless Chromium on a phone-size screen through the happy path, input checks, both failure scenarios with retry, and a wrong pairing code. 33 checks, no console errors.
 
 **Not done:** the page has never talked to a real device, and Web Bluetooth itself (the chooser, connect, long writes) has never run, because no browser with Bluetooth and no hardware was available. The handshake follows Espressif's documented protocomm security 1 and the firmware uses Espressif's own implementation, so the first real test is expected to reveal small things, not design problems. If the pairing code is accepted by the device but the screen says it is wrong, or the other way round, the likely cause is in `src/protocomm/sec1.ts`.
 
