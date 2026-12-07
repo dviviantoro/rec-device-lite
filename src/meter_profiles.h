@@ -4,8 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum MbFmt : uint8_t { MF_U16, MF_I16, MF_U32, MF_I32, MF_U64, MF_F32 };
-enum MbAgg : uint8_t { AGG_NONE, AGG_SUM3 };   // SUM3: three consecutive values (L1, L2, L3) added together
+enum MbFmt : uint8_t { MF_U16, MF_I16, MF_U32, MF_I32, MF_U64, MF_F32, MF_F64 };
+enum MbAgg : uint8_t { AGG_NONE, AGG_SUM2, AGG_SUM3 };   // SUMn: n consecutive values of the same size added together (L1+L2+L3, or tariff 1 + tariff 2)
 
 // value = raw * scale. Registers are the vendor's table addresses; the profile's addr_off is added on the wire.
 struct MbField {
@@ -28,6 +28,7 @@ struct MeterProfile {
   uint8_t merge_gap;        // read across unlisted registers up to this size (0 = only touching fields)
   uint8_t min_count;        // read at least this many registers per request (the PZEM wants exactly 10)
   bool can_reset;           // meter energy can be reset over Modbus (PZEM only). Others are read only.
+  bool pf_quadrant;         // power factor is quadrant coded (-2..2, Schneider iEM3x50): 1.2 means 0.8
   MbField v, i, p, f, pf;
   MbField e_wh;             // scale converts the raw value to Wh
 };

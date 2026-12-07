@@ -20,10 +20,11 @@ Written 2026-12-06. Register tables below were read from the vendor documents li
 | Eastron | SDM630 (protocol V1.8), SDM120 (V2.4) | **Register table read** |
 | Carlo Gavazzi | EM210 (v4 r3), EM24-IS SFA/SFB (r2.0) | **Register table read** |
 | Lovato | DMED (I315IGB08_22) | **Register table read**. DMG manual read for protocol rules only, not the register table. |
-| Siemens | 7KT PAC1600 (manual 08/2018), PAC2200CLP (12/2022) | **Register table read** |
+| Siemens | 7KT PAC1600 (manual 08/2018), PAC2200CLP (12/2022), PAC3120/PAC3220 (10/2019), PAC3200 (12/2016), PAC4200 | **Register table read** |
 | ABB | B23/B24 (2CMC485003M0201 rev A) | **Register table read**. M4M manual read for frame format only. |
 | Chint | DTSU666 protocol doc (Sungrow-hosted copy) | **Partly read.** Addresses, defaults and types read, but scale factors are not in the text I could extract, and a second map generation exists. See section 3. |
-| Schneider Electric | iEM3150/3155/3250/3255, PM2100, PM5100 | **Documents located only.** No register addresses verified. |
+| Schneider Electric | iEM3150/3155/3250/3255/3350/3355 (DOCA0005EN-14, 08/2023) | **Register table read** |
+| Schneider Electric | PM2100, PM5100 | **Documents located only.** The manuals are on Schneider's site, but its servers answer scripted downloads with "Access Denied" (not bypassed), so no register addresses were read. |
 | Selec | MFM384, EM3490, EM2M | **Not verified.** Only third-party hints, and I found no official map for EM3490 or EM2M. |
 | Socomec | COUNTIS E, DIRIS A | **Not verified.** Socomec's own table pages are behind a bot check, which I did not try to bypass. Only third-party hints. |
 
@@ -41,9 +42,11 @@ Written 2026-12-06. Register tables below were read from the vendor documents li
 | Lovato DMED | RS-485 RTU (ASCII and TCP on some models) | 04 (03 also works) | 0-based, **request address minus 1** per the manual's example | unsigned or signed 32-bit, 64-bit for energy, scaled | high word first | set at the meter (setup menu) |
 | Lovato DMG | RS-485 RTU, ASCII, TCP | 03, 04 | not read | not read | big endian, high word first | node number set at the meter |
 | Siemens 7KT PAC1600 | RS-485 RTU or ASCII | 03, 04 | 0-based | scaled 32-bit, same layout as Lovato DMED | high word first | address 1, 9600, 8N1 (7KT1682 only has the interface) |
+| Siemens PAC3120 (built-in RS-485), PAC3200 / PAC4200 (RS-485 expansion module) | RS-485 RTU | 03, 04 | offsets start at 1 | float32, energy float64 | high word first (not stated) | PAC3120 delivery state: address **126**, **19200**, **8N2** |
 | Siemens PAC2200CLP | **Modbus TCP only** (per the manual's appendix) | 03, 04 | offsets start at 1 | float32 | high word first (not stated explicitly) | TCP port configurable |
 | ABB B23/B24 | RS-485 RTU (also EQ-Bus) | 03 | start registers as printed (hex) | unsigned and signed, scaled, 1, 2 or 4 regs | not stated in text I read | address 1 to 247, baud 1200 to 115200, parity none/odd/even, set from the front |
-| Schneider, Selec, Socomec | RS-485 RTU on listed models | not verified | not verified | not verified | not verified | not verified |
+| Schneider iEM3150/3155/3250/3255/3350/3355 | RS-485 RTU | 03 (16 and 43/14 also) | 0-based, "Address" column is the wire address, "Register" = address + 1 | float32, 64-bit Wh | not stated | address 1 to 247, baud 9600/19200/38400, parity odd/even/none, 1 stop bit. Defaults not stated |
+| Schneider PM2100/PM5100, Selec, Socomec | RS-485 RTU on listed models | not verified | not verified | not verified | not verified | not verified |
 
 ---
 
@@ -123,7 +126,20 @@ DMED table (function 04, 03 also accepted). Values are 32-bit, **high word first
 
 - **7KT PAC1600 (7KT1682 has the Modbus interface):** Modbus RTU or ASCII, default **address 1, 9600 baud, 8 data bits no parity, 1 stop bit**. Its register table is, in the rows I compared, the **same as the Lovato DMED table** (voltage `0x0002` V/100, current `0x0008` A/10000, frequency `0x0032` Hz/100, total active import energy `0x1B20` kWh/100, same signed and unsigned long formats). One map can therefore serve both families, but verify per model.
 - **PAC2200CLP:** the equipment manual (12/2022) documents **Modbus TCP only**. Values are float32 with offsets starting at 1: voltage L1-N offset 1, frequency 55, total active power 65 (W), total power factor 69. For RTU on a PAC2200, use the plain 7KM PAC2200 variant and its own manual. I did not read that one.
-- PAC3200 and PAC4200: Siemens documents Modbus TCP in the manuals I found. Whether an RS-485 Modbus RTU option is fitted depends on the variant or expansion module. Not verified.
+- **PAC3120, PAC3200, PAC4200 share one float32 table** for every row needed here (checked in the PAC3120/3220 manual 10/2019, the PAC3200 manual and the PAC4200 manual). Functions 03 and 04, offsets start at 1:
+
+| Quantity | Offset | Regs | Type | Unit |
+|---|---|---|---|---|
+| Voltage L1-N / L2-N / L3-N | 1 / 3 / 5 | 2 | float32 | V |
+| Current L1 / L2 / L3 | 13 / 15 / 17 | 2 | float32 | A |
+| Frequency | 55 | 2 | float32 | Hz |
+| Average voltage L-N | 57 | 2 | float32 | V |
+| Average current | 61 | 2 | float32 | A |
+| Total active power | 65 | 2 | float32 | W |
+| Total power factor | 69 | 2 | float32 | |
+| Active energy import, tariff 1 / tariff 2 | 801 / 805 | **4** | **float64** | Wh |
+
+  Total import energy is tariff 1 plus tariff 2. Only the **PAC3120** has RS-485 built in (the PAC3220 has Ethernet). The PAC3200 and PAC4200 need the **SENTRON PAC RS485 expansion module** for Modbus RTU. PAC3120 delivery state: **address 126, 19200 baud, 8N2**. Settings registers (PAC3120 manual): address 63019, baud 63021 (0 = 4800, 1 = 9600, 2 = 19200, 3 = 38400, 4 = 57600, 5 = 115200), format 63023 (0 = 8N2, 1 = 8E1, 2 = 8O1, 3 = 8N1). Whether the wire address is the offset or offset minus 1 is not shown in the manuals (no example frame). The firmware assumes offset minus 1 and rejects out-of-range values, so a wrong guess shows as a fault, not as wrong numbers. Check this on the first real meter.
 
 ### ABB (B21, B23, B24, A43, M4M, EQ meters)
 
@@ -143,12 +159,26 @@ Word order across multi-register values is not stated in the text I read. Confir
 
 ### Schneider Electric
 
-Not verified at register level. What the research found:
+**iEM3150, iEM3155, iEM3250, iEM3255, iEM3350, iEM3355** (user manual DOCA0005EN-14, 08/2023). Modbus RTU, **function 03** (also 16 and 43/14 device identification). The manual's "Address" column is the address on the wire and "Register" is address plus 1, so use the Address column. Settings are made on the meter display: baud 9600, 19200 or 38400, parity odd, even or none, 1 stop bit, address 1 to 247. The manual does not state the factory defaults.
 
-- The **iEM3150/3155/3250/3255** share one user manual with a Modbus register list (one forum answer points to page 56). The related iEM3100/3200/3300 manual lists a 64-bit total active energy import at `0x0C83`, but that is a different series, so do not reuse the address.
-- **PM5100/PM5300** register list: Schneider FAQ FA234017 (one file for PM5100 and PM5300, another for PM5500 and above).
-- **PM2100:** no register list found in the results. Request it from Schneider.
-- Schneider uses one-based register numbers in its tables in several documents, so subtract 1 for the wire address when the table says so. Check the document's own statement.
+| Quantity | Address | Regs | Type | Unit |
+|---|---|---|---|---|
+| Current I1 / I2 / I3 | `0x0BB7` / `0x0BB9` / `0x0BBB` | 2 | float32 | A |
+| Current average | `0x0BC1` | 2 | float32 | A |
+| Voltage L-N average | `0x0BDB` | 2 | float32 | V |
+| Voltage L1-N / L2-N / L3-N | `0x0BD3` / `0x0BD5` / `0x0BD7` | 2 | float32 | V |
+| Total active power | `0x0BF3` | 2 | float32 | **kW** |
+| Total power factor | `0x0C0B` | 2 | float32 | quadrant coded (below) |
+| Frequency | `0x0C25` | 2 | float32 | Hz |
+| Total active energy import | `0x0C83` | **4** | **int64** | **Wh** |
+| Total active energy import (float) | `0xB02B` | 2 | float32 | kWh |
+
+- **Power factor** at `0x0C0B` runs from -2 to +2: 0 to 1 and -1 to 0 are two quadrants, and values beyond 1 in magnitude belong to the other two. The magnitude is the value if it is at most 1, otherwise 2 minus the value. Models iEM3155/3255/3355 with newer firmware also have a plain -1 to +1 register at `0x0C77`.
+- Total reactive and apparent power are **not available** on iEM3150, iEM3250 and iEM3350.
+- **Float and 64-bit word order is not stated.** High word first is assumed.
+- The iEM3100/3200/3300 series also has BACnet and M-Bus models (iEM3165, iEM3175, iEM3135 and others). Only the models above have Modbus RTU.
+
+**PM2100 and PM5100/PM5300 are not verified.** The documents exist: PM5100 user manual EAV15105-EN11 (10/2023), PM2100 user manual NHA2779002-11 (06/2024), and the PM5100/PM5300 register list spreadsheet from Schneider FAQ FA234017. Schneider's servers refused scripted downloads ("Access Denied"), which I did not try to get around. If you download the manuals and put them in the repo, the profile can be added the same way.
 
 ### Selec
 
@@ -226,12 +256,14 @@ Profiles live in `src/meter_profiles.cpp`. The Modbus framing, decoding and read
 | `dmed330` | Lovato DMED330 | Wire address is the table address minus one. Default address and baud are guesses. |
 | `pac1600` | Siemens 7KT PAC1600 | Same table as the DMED in the rows used. The minus-one address rule is assumed, not confirmed. |
 | `b23` | ABB B23/B24 | High word first assumed (the manual does not say). Voltage is L1-N only. |
+| `pac3x00` | Siemens PAC3120 / PAC3200 / PAC4200 | Float32 table plus float64 energy (tariff 1 + 2). Wire address assumed to be offset minus 1. Defaults are the PAC3120 delivery state (address 126, 19200, 8N2). |
+| `iem3x50` | Schneider iEM3150 to iEM3355 | Float32, power in kW, quadrant-coded power factor, 64-bit Wh. Default serial settings are guesses. |
 
-Not included: Carlo Gavazzi EM24-IS (the table I read has no active power row), EM24-DIN and EM340 (protocol documents not read), and every vendor in section 1 marked "not verified".
+Not included: Schneider PM2100 and PM5100 (manuals blocked, see above), Carlo Gavazzi EM24-IS (the table I read has no active power row), EM24-DIN and EM340 (protocol documents not read), and Chint, Selec and Socomec (not verified).
 
 Behaviour: every meter except the PZEM is read only. Total energy is carried as a 48-bit Wh counter in the offline buffer and the upload, so large industrial counters do not wrap. Power can be negative while exporting; power factor is shown as its absolute value.
 
-**None of the non-PZEM profiles has been tried on a real meter.** The first test on hardware should compare each value with the meter's own display, and check the three guesses above (Lovato and Siemens address rule, ABB word order, EM210 frequency weight).
+**None of the non-PZEM profiles has been tried on a real meter.** The first test on hardware should compare each value with the meter's own display, and check the guesses above: the Lovato, PAC1600 and PAC3x00 address rules, ABB, Schneider and Siemens float word order, the EM210 frequency weight, and the Schneider default serial settings. The decoder rejects implausible values (voltage above 100 kV, frequency above 1 kHz, power factor above 1.5), so a wrong address or word order should show as a meter fault, not as wrong numbers.
 
 ---
 

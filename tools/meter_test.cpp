@@ -73,19 +73,21 @@ static void test_parse_errors() {
 // ------------------------------------------------------------------------------------ simulated slaves
 struct Target { double v = 230.4, i = 12.6, p = 2750.0, f = 50.02, pf = 0.95, e_wh = 12345678.0; };
 
-static int nregs(MbFmt f) { return (f == MF_U16 || f == MF_I16) ? 1 : (f == MF_U64 ? 4 : 2); }
+static int nregs(MbFmt f) { return (f == MF_U16 || f == MF_I16) ? 1 : ((f == MF_U64 || f == MF_F64) ? 4 : 2); }
 static void put(std::map<uint16_t, uint16_t> &m, const MeterProfile &p, uint16_t reg, MbFmt fmt, double raw) {
   int n = nregs(fmt);
   uint16_t w[4] = {0, 0, 0, 0};   // w[0] most significant
   if (fmt == MF_F32) { float f = (float)raw; uint32_t u; memcpy(&u, &f, 4); w[0] = u >> 16; w[1] = u & 0xFFFF; }
   else if (fmt == MF_U16 || fmt == MF_I16) w[0] = (uint16_t)(int16_t)llround(raw);
   else if (fmt == MF_U32 || fmt == MF_I32) { uint32_t u = (uint32_t)(int32_t)llround(raw); w[0] = u >> 16; w[1] = u & 0xFFFF; }
+  else if (fmt == MF_F64) { uint64_t u; memcpy(&u, &raw, 8); w[0] = u >> 48; w[1] = u >> 32; w[2] = u >> 16; w[3] = u; }
   else { uint64_t u = (uint64_t)llround(raw); w[0] = u >> 48; w[1] = u >> 32; w[2] = u >> 16; w[3] = u; }
   for (int k = 0; k < n; k++) m[reg + k] = p.lo_word_first ? w[n - 1 - k] : w[k];
 }
 static void fill_field(std::map<uint16_t, uint16_t> &m, const MeterProfile &p, const MbField &f, double eng) {
-  if (f.agg == AGG_SUM3) {
-    for (int k = 0; k < 3; k++) put(m, p, f.reg + k * nregs(f.fmt), f.fmt, eng / 3.0 / f.scale);
+  if (f.agg != AGG_NONE) {
+    int ph = f.agg == AGG_SUM3 ? 3 : 2;
+    for (int k = 0; k < ph; k++) put(m, p, f.reg + k * nregs(f.fmt), f.fmt, eng / ph / f.scale);
   } else put(m, p, f.reg, f.fmt, eng / f.scale);
 }
 // strict slave: any register that is not listed (or within the profile's allowed gap) answers with exception 02
@@ -157,6 +159,10 @@ static void test_plans() {
   CHECK(n == 2, "EM210 plan: 2 requests, got %d", n);
   n = mb_plan(*mp_find("sdm630"), r);
   CHECK(n == 5, "SDM630 plan: 5 requests (no reads across unlisted registers), got %d", n);
+  n = mb_plan(*mp_find("pac3x00"), r);
+  CHECK(n == 5, "PAC3x00 plan: 5 requests, got %d", n);
+  n = mb_plan(*mp_find("iem3x50"), r);
+  CHECK(n == 6, "iEM3x50 plan: 6 requests, got %d", n);
   n = mb_plan(*mp_find("dmed330"), r);
   CHECK(n == 3, "DMED330 plan: 3 requests, got %d", n);
 }
@@ -171,8 +177,42 @@ static void test_bad_values() {
   CHECK(!mb_decode(p, rg, 0, &v), "missing registers are rejected");
 }
 
+static void test_quadrant_and_ranges() {
+  const MeterProfile &p = *mp_find("iem3x50");
+  MbRange rg[MB_MAX_RANGES];
+  MeterValues v;
+  struct { double raw, expect; } pfs[] = {{0.95, 0.95}, {-0.95, 0.95}, {1.2, 0.8}, {-1.2, 0.8}, {-0.5, 0.5}, {1.0, 1.0}};
+  for (auto &c : pfs) {
+    std::map<uint16_t, uint16_t> m;
+    Target t;
+    fill_field(m, p, p.v, t.v); fill_field(m, p, p.i, t.i); fill_field(m, p, p.p, t.p);
+    fill_field(m, p, p.f, t.f); fill_field(m, p, p.e_wh, t.e_wh);
+    put(m, p, p.pf.reg, MF_F32, c.raw);
+    int n = mb_plan(p, rg);
+    for (int k = 0; k < n; k++) for (int j = 0; j < rg[k].count; j++) {
+      auto it = m.find(rg[k].start + j); rg[k].regs[j] = it == m.end() ? 0 : it->second;
+    }
+    CHECK(mb_decode(p, rg, n, &v) && near(v.pf, c.expect, 0.001), "quadrant PF %.2f -> %.3f, expected %.2f", c.raw, v.pf, c.expect);
+  }
+  // range checks: implausible values (what a shifted read would produce) are rejected
+  {
+    const MeterProfile &q = *mp_find("sdm630");
+    std::map<uint16_t, uint16_t> m; Target t; t.v = 5.0e6;   // 5 MV
+    fill_field(m, q, q.v, t.v); fill_field(m, q, q.i, t.i); fill_field(m, q, q.p, t.p);
+    fill_field(m, q, q.f, t.f); fill_field(m, q, q.pf, t.pf); fill_field(m, q, q.e_wh, t.e_wh);
+    int n = mb_plan(q, rg);
+    for (int k = 0; k < n; k++) for (int j = 0; j < rg[k].count; j++) { auto it = m.find(rg[k].start + j); rg[k].regs[j] = it == m.end() ? 0 : it->second; }
+    CHECK(!mb_decode(q, rg, n, &v), "a 5 MV voltage reading is rejected");
+    t.v = 230.0; t.f = 5000.0; m.clear();
+    fill_field(m, q, q.v, t.v); fill_field(m, q, q.i, t.i); fill_field(m, q, q.p, t.p);
+    fill_field(m, q, q.f, t.f); fill_field(m, q, q.pf, t.pf); fill_field(m, q, q.e_wh, t.e_wh);
+    for (int k = 0; k < n; k++) for (int j = 0; j < rg[k].count; j++) { auto it = m.find(rg[k].start + j); rg[k].regs[j] = it == m.end() ? 0 : it->second; }
+    CHECK(!mb_decode(q, rg, n, &v), "a 5 kHz frequency reading is rejected");
+  }
+}
+
 static void test_profile_table() {
-  CHECK(mp_count() >= 7, "profile count %d", mp_count());
+  CHECK(mp_count() >= 9, "profile count %d", mp_count());
   for (int i = 0; i < mp_count(); i++) {
     const MeterProfile *p = mp_at(i);
     CHECK(p->fc == 3 || p->fc == 4, "%s function code", p->key);
@@ -191,6 +231,7 @@ int main() {
   test_profile_table();
   test_plans();
   test_bad_values();
+  test_quadrant_and_ranges();
   printf("simulated slave, strict about unlisted registers:\n");
   for (int i = 0; i < mp_count(); i++) test_profile(*mp_at(i));
   printf("%d checks, %d failed\n", checks, fails);
