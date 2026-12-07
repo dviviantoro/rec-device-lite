@@ -2,6 +2,8 @@
 
 A wall-mounted energy monitor. A **PZEM-004T v3** meter feeds an **ESP32-3248S035** (3.5" 320x480 touch display). The device shows live readings and pushes them to a server over Wi-Fi.
 
+**Handbook:** step-by-step setup and operation, and how it is built, at <https://dviviantoro.github.io/rec-device-lite/handbook/> (source in [docs/handbook](docs/handbook/index.md)).
+
 Wi-Fi, the server address and the device key are **not typed on the device**. A web page on a phone (Chrome, Web Bluetooth) pairs with the ESP32 over Bluetooth LE and sends them, the way a Bardi smart-home device is set up.
 
 ```
@@ -292,7 +294,7 @@ Open <http://localhost:8787/app/> in Chrome (on the computer, or on an Android p
 
 A fresh device has nothing saved, so it starts in **setup mode** and shows the pairing screen: a QR code, the device name (`REC-XXXX`, from the MAC address) and a 6-digit pairing code. Everything after that is done from the pairing web app (step 3 above).
 
-To start over at any time: Settings tab (asks for the PIN), then **Re-pair device** and confirm. This erases the saved Wi-Fi, device key and site name and restarts in setup mode. Erasing the flash (`pio run -t erase`) does the same.
+To start over at any time: Settings tab (asks for the PIN), then **Re-pair device** and confirm. This erases the saved Wi-Fi network and password, server address, device key, site name and PIN, and restarts in setup mode. Erasing the flash (`pio run -t erase`) does the same.
 
 ---
 

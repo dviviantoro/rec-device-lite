@@ -1,12 +1,12 @@
-# Builds the firmware, then publishes the pairing web app (app/) plus the firmware files for its
-# "Install the firmware from this page" button to GitHub Pages.
+# Builds the firmware, then publishes the pairing web app (app/), the firmware files for its
+# "Install the firmware from this page" button, and the handbook (docs/handbook/) to GitHub Pages.
 # Needs Settings > Pages > Source = "GitHub Actions" once.
 name: Pairing web app and firmware to GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'src/**', 'data/**', 'platformio.ini', '.github/workflows/pages.yml']
+    paths: ['app/**', 'src/**', 'data/**', 'docs/**', 'platformio.ini', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -63,6 +63,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Build the handbook (also checks every link) into the same site
+        working-directory: docs/handbook
+        run: |
+          npm ci
+          npm run build -- ../../app/dist/handbook
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist

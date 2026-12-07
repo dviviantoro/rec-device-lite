@@ -1,0 +1,14 @@
+{
+  "name": "rec-handbook",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Builds the handbook (Markdown in this folder) into static HTML for GitHub Pages, and checks every link.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "dependencies": {
+    "marked": "^16.0.0"
+  }
+}
