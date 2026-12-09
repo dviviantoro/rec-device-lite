@@ -43,6 +43,7 @@ Part 1 needs no programming. Part 2 assumes you can build C++ and TypeScript pro
 | Flashing from the web page | no serial port was available |
 | SPIFFS flash wear and speed of the offline queue | host tests use a model of the file system |
 | Touch orientation, LED pins | copied from a sibling project |
+| The RS-485 interface board | designed and rule-checked in KiCad, never manufactured |
 
 Each chapter says again where it depends on something untested. The full list is in [Known gaps](27-known-gaps.md).
 

@@ -34,7 +34,10 @@ PZEM-004T v3            ESP32-3248S035
   RX   ───────────────  IO22 (TX)
 ```
 
-**RS-485 meter:** use an **isolated, auto-direction** TTL-to-RS-485 module (no direction pin to drive) with 3.3 V logic. Its `RXD`/`TXD` go to the same IO35/IO22 pins, and `A`/`B` go to the meter's RS-485 terminals. Check the module's logic voltage first.
+**RS-485 meter:** there are two ways.
+
+- A ready-made **isolated, auto-direction** TTL-to-RS-485 module (no direction pin to drive) with 3.3 V logic. Its `RXD`/`TXD` go to the same IO35/IO22 pins, and `A`/`B` go to the meter's RS-485 terminals. Check the module's logic voltage first.
+- The project's own [interface board](https://github.com/dviviantoro/rec-device-lite/tree/main/hardware/rec-modbus): 24 V DC in, powers the display, isolated RS-485 on screw terminals. Its wiring is in its README. **It is a design that has not been built or tested yet.**
 
 > **The pins are unverified.** IO35 (RX) and IO22 (TX) are a best guess for this board. Check which header pins your unit really breaks out before wiring, and change `PZEM_RX` / `PZEM_TX` in `src/meter.cpp` if they differ. The display, touch and LED pins come from a sibling project that uses the same board and are also not re-checked.
 

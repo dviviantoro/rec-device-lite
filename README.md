@@ -237,6 +237,12 @@ The two rows below are the real screens in order. Top: first-time setup. Bottom:
 
 The display, touch and LED pins come from the sibling project `washable-node`, which uses the same board. **The PZEM pins (IO35 for RX, IO22 for TX) are not verified on this board.** IO35 is input only, which is fine for RX. Check which header pins are actually broken out on your unit and change `PZEM_RX` / `PZEM_TX` in `src/meter.cpp` if needed.
 
+### Interface board for RS-485 meters
+
+[hardware/rec-modbus/](hardware/rec-modbus/) is a KiCad design for a board that takes 24 V DC, powers the display and connects it to an industrial Modbus meter over isolated RS-485. Schematic, board, 3D model and JLCPCB order files are included. **It has not been manufactured or tested.**
+
+<img src="hardware/rec-modbus/img/3d-angle.png" width="600" alt="3D view of the interface board">
+
 ### Wiring the PZEM
 
 ```
@@ -568,6 +574,7 @@ sim/                      host-side renderer and layout checker
 tools/                    host-side tests for the meter profiles (make -C tools test)
 server/                   test server: device API, dashboard, serves the web app (Node, no dependencies)
 app/                      pairing web app (Vite + TypeScript, Web Bluetooth), simulated device, tests
+hardware/rec-modbus/      KiCad design of the 24 V isolated RS-485 interface board (not yet built)
 docs/screens/            UI screenshots used by this README (copied from sim/out)
 docs/power-meter-research.md   industrial meter registers and decisions
 ```

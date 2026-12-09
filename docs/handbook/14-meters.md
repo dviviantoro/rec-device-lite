@@ -38,7 +38,7 @@ The decoder rejects implausible numbers (a voltage above 100 kV, a frequency abo
 ## Setting up an industrial meter
 
 1. **On the meter**, note its Modbus address, baud rate, parity and stop bits (the front panel menu or its manual). The device must be told the same values.
-2. **Wire** the RS-485 adapter: `A`/`B` to the meter, `RXD`/`TXD` to the board's IO35/IO22 (unverified pins, see [Before you start](10-before-you-start.md#wiring)). Many meters need `A` and `B` the right way round: if nothing answers, swap them.
+2. **Wire** the RS-485 adapter (or the [interface board](https://github.com/dviviantoro/rec-device-lite/tree/main/hardware/rec-modbus), not yet built or tested): `A`/`B` to the meter, `RXD`/`TXD` to the board's IO35/IO22 (unverified pins, see [Before you start](10-before-you-start.md#wiring)). Many meters need `A` and `B` the right way round: if nothing answers, swap them.
 3. **Pair** the device and choose the meter on the *Meter* step. The page fills in the factory defaults for that meter. Change them to match what the meter is really set to.
 4. **Check the numbers.** Open the Live screen and compare voltage, current, power and the energy counter with the meter's own display. They must agree. If the meter is set to show primary values with a CT ratio, compare like with like.
 

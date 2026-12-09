@@ -16,6 +16,18 @@ What is **not** verified, what is a guess, and what is missing. Check this list 
 | **The offline queue on real SPIFFS** | Run the device offline for a few hours and watch `queued` and `storage_pct`. Wear after weeks of writes is unknown |
 | **Upload of 21,000 queued readings** over a real network | Time it once |
 
+## The interface board
+
+The [RS-485 interface board](https://github.com/dviviantoro/rec-device-lite/tree/main/hardware/rec-modbus) passes KiCad's electrical and design rule checks and **has never been manufactured**. Before using one:
+
+| Gap | What to do |
+|---|---|
+| The whole circuit | Order a few and follow the first power-up checks in its README |
+| Placement rotations for assembly | Check every polarised part in JLCPCB's preview |
+| Ferrite and ground plane layout around the isolator | Read Analog Devices AN-1349: it could not be opened while designing |
+| Radio emissions, surge, ESD, temperature | Not tested |
+| Speeds above 38400 baud | Not checked |
+
 ## Guesses inside the meter profiles
 
 None of these has been checked on a meter. The decoder rejects implausible values, so a wrong guess should show as a **meter fault**, not as a wrong number. Compare with the display anyway.

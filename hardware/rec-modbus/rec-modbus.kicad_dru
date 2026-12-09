@@ -1,0 +1,10 @@
+(version 1)
+
+# At least 7 mm between the bus side and everything else, through air and over the board surface.
+(rule "isolation barrier clearance"
+  (condition "A.NetClass == 'Isolated' && B.NetName != '' && B.NetClass != 'Isolated'")
+  (constraint clearance (min 7.0mm)))
+
+(rule "isolation barrier creepage"
+  (condition "A.NetClass == 'Isolated' && B.NetName != '' && B.NetClass != 'Isolated'")
+  (constraint creepage (min 7.0mm)))
