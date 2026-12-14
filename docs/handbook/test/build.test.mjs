@@ -66,3 +66,23 @@ test('a published chapter that is missing stops the build', () => {
   const f = fixture({ 'book/other.md': '# O\n' });
   assert.throws(() => build(f, false), /a\.md/);
 });
+
+test('a wide picture keeps its size in its own scrolling box and opens on its own; a small one is left alone', () => {
+  const f = fixture({
+    'hw/d.svg': '<svg/>',
+    'book/a.md': '# A\n\n<img src="../hw/d.svg" width="700" alt="wide">\n\n<img src="../hw/d.svg" width="170" alt="small">\n\n<img src="../hw/d.svg" width="520" alt="render">\n',
+  });
+  build(f, false);
+  const page = html(f, 'a.html');
+  assert.match(page, /<span class="wide"><a href="assets\/hw\/d\.svg"><img src="assets\/hw\/d\.svg" width="700" alt="wide"><\/a><\/span>/);
+  assert.equal(page.match(/class="wide"/g).length, 1);
+});
+
+test('the header links to the chapter list, which phones show below the chapter', () => {
+  const f = fixture({ 'book/a.md': '# A\n', 'book/id/a.md': '# A\n' });
+  build(f, true);
+  for (const [page, name] of [['a.html', 'Chapters'], ['id/a.html', 'Daftar bab']]) {
+    assert.match(html(f, page), new RegExp(`<a class="menu" href="#chapters">${name}</a>`));
+    assert.match(html(f, page), /<nav class="side" id="chapters"/);
+  }
+});
