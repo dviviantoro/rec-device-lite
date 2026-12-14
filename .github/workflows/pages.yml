@@ -6,7 +6,7 @@ name: Pairing web app and firmware to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'src/**', 'data/**', 'docs/**', 'platformio.ini', '.github/workflows/pages.yml']
+    paths: ['app/**', 'src/**', 'data/**', 'docs/**', 'hardware/**/img/**', 'platformio.ini', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -67,6 +67,7 @@ jobs:
         working-directory: docs/handbook
         run: |
           npm ci
+          npm test
           npm run build -- ../../app/dist/handbook
       - uses: actions/upload-pages-artifact@v3
         with:
