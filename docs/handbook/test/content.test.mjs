@@ -40,6 +40,7 @@ const LABELS = [
   ['s5-pair.md', 'Send to the device', 'app/src/ui/main.ts'],
   ['s5-pair.md', 'Change Wi-Fi settings', 'app/src/ui/main.ts'],
   ['s5-pair.md', 'Save and finish', 'app/src/ui/main.ts'],
+  ['s5-pair.md', 'Display language', 'app/src/ui/main.ts'],
   ['s5-pair.md', "You're connected", 'src/i18n.cpp'],
   ['s5-pair.md', 'The server said no', 'src/i18n.cpp'],
   ['s7-connect-meter.md', 'Meter not responding', 'src/i18n.cpp'],
@@ -84,3 +85,40 @@ test('the word list explains the words used in the steps', () => {
   const words = read('ref-words.md');
   assert.deepEqual(WORDS.filter((w) => !words.includes(`| **${w}`)), []);
 });
+
+// ---------------------------------------------------------------------------------------------- Indonesian
+const TRANSLATED = ['index.md', ...STEPS];
+const ID_STEP_HEADINGS = ['Yang Anda perlukan', 'Lakukan ini', 'Yang akan Anda lihat', 'Kalau tidak sesuai', 'Selanjutnya'];
+// The Indonesian form of each safety sentence.
+const ID_SENTENCES = {
+  'Mains electricity can kill.': 'Listrik PLN bisa membunuh.',
+  'Do not use its numbers for billing.': 'Jangan gunakan angkanya untuk tagihan.',
+  'has never been built or tested': 'belum pernah dibuat atau diuji',
+  'Do not put it on the internet.': 'Jangan pasang di internet.',
+  'Never power the display from USB and from J2 at the same time.': 'Jangan pernah memberi daya layar dari USB dan dari J2 secara bersamaan.',
+  'It is not a mains safety barrier.': 'Ini bukan pelindung keselamatan terhadap listrik PLN.',
+  "Do not open or touch the meter's mains terminals.": 'Jangan membuka atau menyentuh terminal listrik PLN pada meter.',
+  'Only add a meter whose official register table you have read.': 'Tambahkan hanya meter yang tabel register resminya sudah Anda baca.',
+  'Nothing in this project has run on real hardware yet.': 'Belum ada bagian proyek ini yang dijalankan pada perangkat keras asli.',
+  'Answer `2xx` only when the readings are safely stored.': 'Jawab `2xx` hanya bila data sudah tersimpan dengan aman.',
+  'None has run on a real meter.': 'Belum satu pun dijalankan pada meter asli.',
+};
+// The word the device screen itself shows in Indonesian, from the pairs in src/i18n.cpp.
+const i18n = fs.readFileSync(path.join(root, '..', '..', 'src', 'i18n.cpp'), 'utf8');
+const onScreen = (english) => i18n.match(new RegExp(`\\{"${english.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}",\\s*"([^"]*)"\\}`))?.[1];
+
+for (const file of STEPS) {
+  test(`id/${file} has the five step headings`, () => assert.deepEqual(sections(`id/${file}`), ID_STEP_HEADINGS));
+}
+for (const [file, english] of SAFETY.filter(([file]) => TRANSLATED.includes(file))) {
+  const sentence = ID_SENTENCES[english];
+  test(`id/${file} says "${sentence}"`, () => assert.ok(sentence && read(`id/${file}`).includes(sentence), `missing in id/${file}`));
+}
+for (const [file, label, source] of LABELS.filter(([file]) => TRANSLATED.includes(file))) {
+  // Device screen names are shown as the screen shows them. The web page is English only.
+  const shown = source === 'src/i18n.cpp' ? onScreen(label) : label;
+  test(`id/${file} names "${shown}"`, () => assert.ok(shown && read(`id/${file}`).includes(`**${shown}**`), `id/${file} does not show **${shown}**`));
+}
+for (const [file, name] of CODE_NAMES.filter(([file]) => TRANSLATED.includes(file))) {
+  test(`id/${file} names \`${name}\``, () => assert.ok(read(`id/${file}`).includes(`\`${name}\``)));
+}

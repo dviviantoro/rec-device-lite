@@ -44,6 +44,7 @@ Only 2.4 GHz networks work.
 1. Type the **server address** from step 4. The page does not fill it in for you.
 2. Type the **device key**.
 3. Type a site name if you like, for example the room.
+4. Under **Display language**, choose English or Bahasa Indonesia. This sets the language of the screen.
 
 Under **Admin PIN, limits and time zone** you can also set:
 

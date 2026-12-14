@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { LANGS } from '../book.mjs';
-import { load, checkParity, checkMissing } from '../check.mjs';
+import { load, checkLinks, checkParity, checkMissing, unwritten } from '../check.mjs';
 
 const EN = `# Title
 
@@ -101,6 +101,16 @@ test('an English screen is reported when the Indonesian one exists', () => {
   assert.equal(problems(changed('en-x.png', 'id-x.png'), extra), '');
 });
 
+test('the screens shown before the language is chosen may stay English', () => {
+  const extra = [['screens/en-p1-pair.png', 'p'], ['screens/id-p1-pair.png', 'p'], ['screens/en-p2-connected.png', 'p'], ['screens/id-p2-connected.png', 'p']];
+  for (const name of ['en-p1-pair.png', 'en-p2-connected.png']) {
+    const p = pair(ID.replace('en-x.png', name), extra);
+    const en = load(p.root, [{ file: 'a.md' }], LANGS).get('a.md');
+    fs.writeFileSync(path.join(p.root, 'a.md'), en.md.replace('en-x.png', name));
+    assert.equal(checkParity(load(p.root, [{ file: 'a.md' }], LANGS), p.root).join('\n'), '');
+  }
+});
+
 test('a ready language with a missing chapter fails', () => {
   const { docs } = pair();
   const entries = [{ file: 'a.md' }, { file: 'b.md' }];
@@ -108,4 +118,13 @@ test('a ready language with a missing chapter fails', () => {
   assert.match(checkMissing(docs, entries, ready(true)).join('\n'), /id\/b\.md: missing translation/);
   assert.doesNotMatch(checkMissing(docs, entries, ready(false)).join('\n'), /id\//);
   assert.match(checkMissing(docs, entries, ready(false)).join('\n'), /^b\.md: listed in book\.mjs but missing/);
+});
+
+test('a link to a chapter still to be translated is allowed only while the language is unpublished', () => {
+  const { root } = pair(ID, [['book/b.md', '# B\n']]);
+  const entries = [{ file: 'a.md' }, { file: 'b.md' }];
+  const published = (codes) => LANGS.map((l) => ({ ...l, ready: codes.includes(l.code) }));
+  const docs = load(root, entries, published(['en', 'id']));
+  assert.deepEqual(checkLinks(docs, root, unwritten(entries, published(['en']))), []);
+  assert.deepEqual(checkLinks(docs, root, unwritten(entries, published(['en', 'id']))), ['id/a.md: broken link "b.md"']);
 });

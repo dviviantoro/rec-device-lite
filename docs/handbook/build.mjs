@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import { BOOK, DRAFT, LANGS } from './book.mjs';
-import { load, checkLinks, checkMissing, checkParity, isExternal, plain, slugger, toPosix } from './check.mjs';
+import { load, checkLinks, checkMissing, checkParity, isExternal, plain, slugger, toPosix, unwritten } from './check.mjs';
 
 const REPO = 'https://github.com/dviviantoro/rec-device-lite/blob/main/';
 
@@ -133,7 +133,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const root = path.dirname(fileURLToPath(import.meta.url));
   const arg = process.argv[2] ?? 'dist';
   const docs = load(root, [...BOOK, ...DRAFT], LANGS);
-  const problems = [...checkLinks(docs, root, DRAFT.map((c) => c.file)), ...checkParity(docs, root), ...checkMissing(docs, BOOK, LANGS)];
+  const problems = [...checkLinks(docs, root, [...DRAFT.map((c) => c.file), ...unwritten(BOOK, LANGS)]), ...checkParity(docs, root), ...checkMissing(docs, BOOK, LANGS)];
   if (problems.length) { console.error(problems.join('\n')); console.error(`\n${problems.length} problem(s)`); process.exit(1); }
   console.log(`${docs.size} chapters, all links and anchors resolve`);
   if (arg !== '--check') {

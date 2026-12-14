@@ -58,6 +58,9 @@ export function imageRefs(doc) {
   return refs;
 }
 
+/** Chapters of the languages that are not published yet: links to them may point at nothing for now. */
+export const unwritten = (entries, langs) => langs.filter((l) => !l.ready).flatMap((l) => entries.map((c) => toPosix(path.join(l.dir, c.file))));
+
 /** Broken links, pictures and #anchors. A link to a `planned` chapter that is not written yet is allowed. */
 export function checkLinks(docs, root, planned = []) {
   const problems = [];
@@ -72,7 +75,7 @@ export function checkLinks(docs, root, planned = []) {
       const target = rel ? resolve(rel) : path.join(root, d.file);
       const inBook = toPosix(path.relative(root, target));
       if (!fs.existsSync(target)) {
-        if (!planned.includes(inBook.replace(/^[a-z]{2}\//, ''))) problems.push(`${d.file}: broken link "${t.href}"`);
+        if (!planned.includes(inBook) && !planned.includes(inBook.replace(/^[a-z]{2}\//, ''))) problems.push(`${d.file}: broken link "${t.href}"`);
         return;
       }
       const td = docs.get(inBook);
@@ -136,6 +139,9 @@ function setDifference(en, other) {
   return missing.length || extra.length ? `missing: ${missing.join(', ') || '-'}; extra: ${extra.join(', ') || '-'}` : '';
 }
 
+// A new device shows these in English: the language is only applied once the pairing page sends the settings.
+const SHOWN_BEFORE_LANGUAGE = ['en-p1-pair.png', 'en-p2-connected.png'];
+
 /** Differences between each translated chapter and its English original. */
 export function checkParity(docs, root) {
   const problems = [];
@@ -157,7 +163,7 @@ export function checkParity(docs, root) {
     if (en.rows !== own.rows) report(`table rows differ: ${en.rows} in English, ${own.rows} here`);
     for (const src of imageRefs(d)) {
       const name = path.posix.basename(src);
-      if (name.startsWith('en-') && fs.existsSync(path.join(screens, `id-${name.slice(3)}`))) report(`use the Indonesian picture id-${name.slice(3)}, not ${name}`);
+      if (name.startsWith('en-') && !SHOWN_BEFORE_LANGUAGE.includes(name) && fs.existsSync(path.join(screens, `id-${name.slice(3)}`))) report(`use the Indonesian picture id-${name.slice(3)}, not ${name}`);
     }
     for (const href of own.links) {
       const rel = isExternal(href) ? '' : href.split('#')[0];
