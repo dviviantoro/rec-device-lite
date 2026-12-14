@@ -1,6 +1,6 @@
 # Handbook rewrite: design
 
-Date: 2026-12-14. Status: waiting for approval.
+Date: 2026-12-14. Status: approved on 2026-12-14.
 
 ## What this is for
 
