@@ -229,3 +229,8 @@ for (const lang of ['', 'id/']) {
     assert.deepEqual(unknown, []);
   });
 }
+
+// "mencolok" means "conspicuous"; plugging a cable in is "mencolokkan".
+test('the Indonesian book never says "mencolok" for plugging in', () => {
+  assert.deepEqual(BOOK.filter((c) => /mencolok\b/i.test(read(`id/${c.file}`))).map((c) => c.file), []);
+});
