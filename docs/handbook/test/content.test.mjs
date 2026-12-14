@@ -38,6 +38,11 @@ const LABELS = [
   ['s5-pair.md', "You're connected", 'src/i18n.cpp'],
   ['s5-pair.md', 'The server said no', 'src/i18n.cpp'],
   ['s7-connect-meter.md', 'Meter not responding', 'src/i18n.cpp'],
+  ['use-daily.md', 'Re-pair device', 'src/i18n.cpp'],
+  ['use-daily.md', 'Reset energy counter', 'src/i18n.cpp'],
+  ['use-daily.md', 'Device info', 'src/i18n.cpp'],
+  ['use-offline.md', 'Device info', 'src/i18n.cpp'],
+  ['use-problems.md', 'Meter not responding', 'src/i18n.cpp'],
 ];
 
 // [chapter, name in the code that the reader is told to change, source file]
