@@ -66,7 +66,7 @@ Chrome on Android, Safari and Firefox cannot do this.
 | `pio run -e sim -t upload` | pretend, about 1200 W | allowed |
 | `pio run -e release -t upload` | real | refused: only `https://` |
 
-Use `release` for a device in real use, together with a server that has a public certificate. The web page installs the first kind.
+The first kind is called `esp32-3248s035`, and the web page installs it. Use `release` for a device in real use, together with a server that has a public certificate.
 
 To wipe a board completely, run this and then load the software again:
 

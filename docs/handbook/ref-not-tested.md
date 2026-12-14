@@ -25,7 +25,7 @@ Read this before you trust the project for anything real.
 | The firmware must link `protocomm_ble` | it does. If a future Arduino version drops it, use the ESP-IDF part or NimBLE with the same GATT layout |
 | **Loading firmware from the web page** | try it with a spare board. If it fails, use PlatformIO and note what the page said |
 | **Web Bluetooth** in a real browser | Chrome on Android, or Chrome or Edge with a Bluetooth adapter. The test browser has no Bluetooth |
-| **Touch direction and light pins** | copied from the related project `washable-node` |
+| **Display, touch and light pins** | copied from the related project `washable-node` |
 | **The offline queue on the real flash memory** | run the device offline for some hours and watch `queued` and `storage_pct` (the waiting count and how full the store is). Wear after weeks of writing is unknown |
 | **Sending 21000 stored readings** over a real network | time it once |
 

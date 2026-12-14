@@ -2,7 +2,7 @@
 
 A wall-mounted energy monitor. A **PZEM-004T v3** meter feeds an **ESP32-3248S035** (3.5" 320x480 touch display). The device shows live readings and pushes them to a server over Wi-Fi.
 
-**Handbook:** step-by-step setup and operation, and how it is built, at <https://dviviantoro.github.io/rec-device-lite/handbook/> (source in [docs/handbook](docs/handbook/index.md)).
+**Handbook:** build it step by step, from buying parts to a mounted meter, at <https://dviviantoro.github.io/rec-device-lite/handbook/> (source in [docs/handbook](docs/handbook/index.md)).
 
 Wi-Fi, the server address and the device key are **not typed on the device**. A web page on a phone (Chrome, Web Bluetooth) pairs with the ESP32 over Bluetooth LE and sends them, the way a Bardi smart-home device is set up.
 
@@ -235,7 +235,7 @@ The two rows below are the real screens in order. Top: first-time setup. Bottom:
 | RGB LED R / G / B (active low) | 4 / 16 / 17 | `src/led.cpp` |
 | **Meter RX / TX** (PZEM or RS-485 module) | **35 / 22** | `src/meter.cpp` |
 
-The display, touch and LED pins come from the sibling project `washable-node`, which uses the same board. **The PZEM pins (IO35 for RX, IO22 for TX) are not verified on this board.** IO35 is input only, which is fine for RX. Check which header pins are actually broken out on your unit and change `PZEM_RX` / `PZEM_TX` in `src/meter.cpp` if needed.
+The display, touch and LED pins come from the sibling project `washable-node`, which uses the same board. **The PZEM pins (IO35 for RX, IO22 for TX) are not verified on this board.** IO35 is input only, which is fine for RX. Check which header pins are actually broken out on your unit and change `METER_RX` / `METER_TX` in `src/meter.cpp` if needed.
 
 ### Interface board for RS-485 meters
 
@@ -591,7 +591,7 @@ docs/power-meter-research.md   industrial meter registers and decisions
 | LED does nothing or the wrong colour | Check `LED_R/G/B` in `src/led.cpp` (active low) |
 | Link error `iram0_0_seg overflowed` | Do not add `LV_ATTRIBUTE_FAST_MEM=IRAM_ATTR`. Bluetooth and Wi-Fi already use most of the IRAM. |
 | Build killed with exit code 137 | Out of memory while linking. Close other apps and rebuild. |
-| "Meter not responding" | Check wiring and the divider, check `PZEM_RX` / `PZEM_TX`, check the PZEM has mains and 5 V. Use `-e sim` to confirm the rest works. |
+| "Meter not responding" | Check wiring and the divider, check `METER_RX` / `METER_TX`, check the PZEM has mains and 5 V. Use `-e sim` to confirm the rest works. |
 | "Plain http:// is not allowed in this build" | You flashed the `release` environment. Use an `https://` URL or flash the default environment. |
 | P5 "Couldn't join Wi-Fi" | Wrong password (reason 15 or 202) or network out of range (201). The ESP32 only joins 2.4 GHz networks. |
 | P6 "The server said no" | The device key is wrong or revoked. Send it again from the app. |

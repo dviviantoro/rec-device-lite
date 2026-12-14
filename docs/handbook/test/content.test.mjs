@@ -28,6 +28,7 @@ const SAFETY = [
   ['ref-not-tested.md', 'Nothing in this project has run on real hardware yet.'],
   ['ref-server-api.md', 'Answer `2xx` only when the readings are safely stored.'],
   ['ref-meters.md', 'None has run on a real meter.'],
+  ['index.md', 'Nothing in this project has run on real hardware yet.'],
 ];
 
 // [chapter, name shown in bold, source file that must contain the same name]

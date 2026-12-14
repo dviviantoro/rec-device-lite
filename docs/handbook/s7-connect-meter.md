@@ -52,11 +52,11 @@ Then the meter:
 
 Makers name `A` and `B` differently. If the meter does not answer, swap the two wires.
 
-A ready-made RS-485 module instead of the board: its two data pins go to `IO22` (screen sends) and `IO35` (screen receives). Check that the module uses 3.3 V logic.
+A ready-made RS-485 module instead of the board: its two data pins (often named `RXD` and `TXD`) go to `IO22` (screen sends) and `IO35` (screen receives). Check that the module uses 3.3 V logic.
 
 ### Path B: PZEM sensor
 
-> **Mains electricity can kill.** Wire the mains side of the PZEM with the power off, inside an enclosure, with a fuse, or ask a qualified electrician. Follow the PZEM's own manual for the mains side.
+> **Mains electricity can kill.** The PZEM measures mains voltage, and its current sensor sits around the live wire. Wire the mains side with the power off, inside an enclosure, with a fuse, or ask a qualified electrician. Follow the PZEM's own manual. Do not do your first test on live mains: try the pretend meter first.
 
 <img src="img/wiring-pzem.svg" width="700" alt="Wiring between the PZEM sensor and the screen, with two resistors on the PZEM TX wire">
 

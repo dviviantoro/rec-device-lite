@@ -87,17 +87,19 @@ Bluetooth in a web page works only on a secure page (`https://`, or `http://loca
 
 | Way | When | How |
 |---|---|---|
-| The page on your computer | your computer has Bluetooth | build the page (below), start the server, open <http://localhost:8787/app/> |
+| The page on your computer | your computer has Bluetooth | build the page and start the server (commands below), open <http://localhost:8787/app/> |
 | Android phone by USB cable | phone and computer together | turn on USB debugging, run `adb reverse tcp:8787 tcp:8787`, open <http://localhost:8787/app/> in Chrome on the phone |
 | Phone over Wi-Fi with HTTPS | no cable. Not tried on a phone | run `npm run cert` and `HTTPS=1 npm start` in `server`, open `https://<computer-ip>:8787/app/`, accept the warning |
 | Chrome setting | a short test on a trusted network | set `chrome://flags/#unsafely-treat-insecure-origin-as-secure` to the server's address. It lowers the browser's protection: undo it afterwards |
 
-To build the page on your computer:
+To build the page on your computer and start the server:
 
 ```bash
 cd app
 npm install
 npm run build
+cd ../server
+npm start
 ```
 
 Here `<computer-ip>` is your computer's address, the numbers from step 4.
@@ -119,7 +121,7 @@ On the first page, open **No device at hand? Try a simulated one** and use the c
 | You see | What it means | What to do |
 |---|---|---|
 | The page says the pairing code is wrong | the code changes every 5 minutes and at every restart | read the new code on the screen |
-| **Couldn't join Wi-Fi** | wrong password, network too far, or a 5 GHz network | tap **Change Wi-Fi settings** and correct it |
+| **Couldn't join Wi-Fi** | wrong password, network too far, or a 5 GHz network. The reason may say `Wrong password, or the network is out of range` or `Network not found` | tap **Change Wi-Fi settings** and correct it |
 | **The server said no** | the server refused the key, or did not answer | check the key (`demo-key` for the test server), the address, that the server runs, that both are on the same network, and the firewall |
 | Chrome's list shows no device | the screen is not in pairing mode, or Bluetooth or Location is off on the phone | check that the QR code is on the screen, and allow Chrome to find nearby devices |
 | "connection lost" | the Bluetooth link dropped | start again from "Connect to the screen" |

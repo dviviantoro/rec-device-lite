@@ -14,7 +14,7 @@ The 3D picture shows similar-looking screw terminals and a stand-in for the fuse
 
 - A computer with internet.
 - A JLCPCB account and a way to pay.
-- These three files. Click each one to download it:
+- These three files from the [board folder](https://github.com/dviviantoro/rec-device-lite/tree/main/hardware/rec-modbus). Click each one to download it:
 
 | File | What it is |
 |---|---|

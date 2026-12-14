@@ -1,6 +1,15 @@
 # REC Energy Monitor handbook
 
-The REC Energy Monitor is a wall-mounted energy meter display. An **ESP32-3248S035** board (3.5" touch screen) reads an electricity meter, shows the numbers, and sends them over Wi-Fi to a server. You set it up from a web page on your phone, over Bluetooth, instead of typing on the device.
+This book takes you from no parts to a small screen on the wall that shows what your electricity meter measures.
+
+<table><tr>
+<td><img src="../screens/en-m1-live.png" width="200" alt="The Live screen"><br>The screen you will build</td>
+<td><img src="../../hardware/rec-modbus/img/3d-angle.png" width="320" alt="The interface board"><br>The circuit board for industrial meters</td>
+</tr></table>
+
+## What you will build
+
+An **ESP32-3248S035** board (a 3.5" touch screen) reads an electricity meter, shows the numbers, and sends them over Wi-Fi to a server. You set it up from a web page on your phone, over Bluetooth, so you never type on the screen.
 
 ```
   mains ── PZEM-004T v3 ──UART──►  ESP32-3248S035  ──Wi-Fi──►  your server
@@ -10,47 +19,40 @@ The REC Energy Monitor is a wall-mounted energy meter display. An **ESP32-3248S0
                                phone: pairing web page
 ```
 
+> Nothing in this project has run on real hardware yet. The software builds and is tested on a computer. The circuit board has never been made. Expect to fix small things on your first real build.
+
 ## Where to start
 
-| You are | Read |
+| You want to | Read |
 |---|---|
-| Installing a device for the first time | [Before you start](10-before-you-start.md), then [Flash](11-flash.md), [Server](12-server.md), [Pairing](13-pairing.md) |
-| Connecting an existing industrial meter | [Meters](14-meters.md) |
-| Using or looking after a running device | [Daily use](15-daily-use.md), [Offline behaviour](16-offline.md), [Troubleshooting](17-troubleshooting.md) |
-| Changing or extending the project | [Architecture](20-architecture.md), [Build and test](21-build-and-test.md), then the other chapters of Part 2 |
-| Adding support for another meter | [Add a meter](24-add-a-meter.md) |
-| Wondering what can be trusted | [Known gaps](27-known-gaps.md) |
+| Build one, step by step | [Step 1: Choose your meter and get the parts](s1-parts.md), then follow "Next" |
+| Use or look after one that is built | [Daily use](use-daily.md), [When the network is down](use-offline.md), [Fix problems](use-problems.md) |
+| Change or extend the project | [The big picture](how-overview.md), then the other "How it works" chapters. You need to know C++ and TypeScript |
+| Add your meter | [Add a meter](how-add-meter.md) |
+| Know what can be trusted | [What is not tested](ref-not-tested.md) |
+| Look up a word | [Word list](ref-words.md) |
 
-Part 1 needs no programming. Part 2 assumes you can build C++ and TypeScript projects.
+Building needs no programming.
 
-## What has been tested, and what has not
+## The eight steps
 
-> **Nothing in this project has run on real hardware yet.** The firmware builds and links. The logic that matters most is covered by tests that run on a computer. The first real run will probably need small fixes.
-
-| Tested | How |
+| Step | What you do |
 |---|---|
-| Every screen fits the display, in English and Indonesian | a host simulator that renders each screen and checks the bounds |
-| Meter register maps, decoding and read planning, for 11 meter families and the PZEM | 301 checks against the manufacturers' own example frames and a strict simulated meter |
-| Offline storage: order, restarts, power cuts, full flash, clock arriving late | 45 checks against an in-memory file system with injected faults |
-| The test server | 11 tests |
-| The pairing web page, including the Bluetooth encryption against an independent implementation | 21 tests, plus 33 checks in a headless browser |
-| All three firmware builds | `pio run` |
+| [1](s1-parts.md) | choose your meter, get parts and tools |
+| [2](s2-order-board.md) | order the circuit board (industrial meters only) |
+| [3](s3-load-software.md) | put the software on the screen |
+| [4](s4-server.md) | start the server on your computer |
+| [5](s5-pair.md) | pair with your phone |
+| [6](s6-check-board.md) | check the new board (industrial meters only) |
+| [7](s7-connect-meter.md) | connect the meter |
+| [8](s8-mount.md) | mount it and do a final check |
 
-| **Not tested** | |
-|---|---|
-| Any meter on real hardware, the RS-485 pins, the PZEM after the driver rewrite | no meter was connected |
-| Bluetooth pairing between the web page and the real firmware | no Bluetooth browser and no board were available |
-| Flashing from the web page | no serial port was available |
-| SPIFFS flash wear and speed of the offline queue | host tests use a model of the file system |
-| Touch orientation, LED pins | copied from a sibling project |
-| The RS-485 interface board | designed and rule-checked in KiCad, never manufactured |
-
-Each chapter says again where it depends on something untested. The full list is in [Known gaps](27-known-gaps.md).
+You can do steps 3, 4 and 5 with a pretend meter while the circuit board is on its way.
 
 ## Other documents
 
-- The [README](../../README.md) has the reference tables: pins, pairing protocol, server API, configuration.
-- [Power meter research](../power-meter-research.md) has the register maps, the evidence behind each meter profile, and every guess still to check.
-- [Pairing app and flasher](../../app/README.md) and [test server](../../server/README.md) have their own READMEs.
+- The [main README](../../README.md) has the reference tables: pins, pairing protocol, server interface, settings.
+- [Power meter research](../power-meter-research.md) has the register maps, the evidence for each meter profile, and every guess still to check.
+- The [pairing page](../../app/README.md) and the [test server](../../server/README.md) have their own notes.
 
-This handbook is Markdown in `docs/handbook/` and is published together with the pairing page. `npm --prefix docs/handbook run check` checks that every link and anchor in it resolves.
+This book is Markdown in `docs/handbook/` and is published together with the pairing page. `npm --prefix docs/handbook run check` checks that every link in it works.

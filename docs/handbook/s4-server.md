@@ -2,7 +2,7 @@
 
 The **server** is a program that receives the readings and keeps them. The project includes a small test server that runs on your own computer. It shows a **dashboard**, a web page with the latest readings.
 
-> The test server is a tool for trying things out. It has no user accounts, and its standard key is public. Do not put it on the internet.
+> The test server is a tool for trying things out. It has no user accounts, anyone who can reach its port can see the dashboard, and its standard key is public. Do not put it on the internet.
 
 ## What you need
 
@@ -74,6 +74,8 @@ Press Ctrl+C to stop it.
 | `REC_KEYS` | `demo-key` | accepted device keys, separated by commas, so each device can have its own |
 | `DATA_DIR` | `server/data` | the folder for `readings.ndjson`, where readings are saved |
 | `HTTPS=1` | off | serve HTTPS with a certificate you made yourself. For the pairing page only |
+
+Readings are also saved in `server/data/readings.ndjson` and loaded again at the next start.
 
 You can also write your own server. See [the server interface](ref-server-api.md).
 
