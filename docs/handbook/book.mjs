@@ -34,4 +34,11 @@ export const BOOK = [
   { file: '30-glossary.md', part: { en: 'Reference' } },
 ];
 
-export const DRAFT = [];
+// The new book, being written. index.md is rewritten when the books are swapped.
+const part = (en, id, first, ...rest) => [{ file: first, part: { en, id } }, ...rest.map((file) => ({ file }))];
+export const DRAFT = [
+  ...part('Build it', 'Rakit', 's1-parts.md', 's2-order-board.md', 's3-load-software.md', 's4-server.md', 's5-pair.md', 's6-check-board.md', 's7-connect-meter.md', 's8-mount.md'),
+  ...part('Use it', 'Pakai', 'use-daily.md', 'use-offline.md', 'use-problems.md'),
+  ...part('How it works', 'Cara kerjanya', 'how-overview.md', 'how-build-test.md', 'how-firmware.md', 'how-pairing.md', 'how-add-meter.md', 'how-server-web.md', 'how-release.md'),
+  ...part('Reference', 'Referensi', 'ref-meters.md', 'ref-server-api.md', 'ref-not-tested.md', 'ref-words.md'),
+];
