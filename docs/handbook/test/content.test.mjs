@@ -24,6 +24,7 @@ const SAFETY = [
   ['s7-connect-meter.md', 'It is not a mains safety barrier.'],
   ['s7-connect-meter.md', "Do not open or touch the meter's mains terminals."],
   ['s7-connect-meter.md', 'Mains electricity can kill.'],
+  ['how-add-meter.md', 'Only add a meter whose official register table you have read.'],
 ];
 
 // [chapter, name shown in bold, source file that must contain the same name]
