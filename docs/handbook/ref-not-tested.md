@@ -43,7 +43,7 @@ The [interface board](s2-order-board.md) passes KiCad's electrical and design ru
 
 ## Guesses inside the meter profiles
 
-None has been checked on a meter. Impossible values are rejected, so a wrong guess should show as a meter fault, not as a wrong number. Compare with the display anyway.
+None has been checked on a meter. Impossible values are rejected and show as a meter fault, but a wrong guess can still give believable, wrong numbers. Compare with the meter's display.
 
 | Meter | Guess |
 |---|---|

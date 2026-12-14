@@ -2,7 +2,7 @@
 
 Only for path A. If you chose the PZEM sensor, go to [step 3](s3-load-software.md).
 
-The **interface board** sits between your meter and the screen. It takes 24 V from your cabinet, gives the screen 5 V, and connects the meter's two wires safely. You order it ready assembled from **JLCPCB**, a factory that makes circuit boards and solders the parts on them.
+The **interface board** sits between your meter and the screen. It takes 24 V from a power supply, gives the screen 5 V, and connects the meter's two wires safely. You order it ready assembled from **JLCPCB**, a factory that makes circuit boards and solders the parts on them.
 
 <img src="../../hardware/rec-modbus/img/3d-angle.png" width="520" alt="3D picture of the interface board">
 

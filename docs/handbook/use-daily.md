@@ -26,7 +26,7 @@ The screen gets darker, to 15 %, after 60 seconds without a touch. Touch it to w
 
 If you set a PIN during pairing, the whole **Settings** tab asks for it. Three wrong tries lock the keypad for 60 seconds.
 
-There is no factory PIN. A forgotten PIN cannot be recovered. The only way is to erase the device: load the software again ([step 3](s3-load-software.md)) and pair again.
+There is no factory PIN. A forgotten PIN cannot be recovered. The only way is to erase the device: run `pio run -t erase` and load the software again, or load it from the web page with **Erase device** ticked ([step 3](s3-load-software.md)). Then pair again. A plain upload keeps the PIN. On path A, take the 5 V wire out of J2 before you plug in the USB cable.
 
 <img src="../screens/en-m8-pin.png" width="170" alt="PIN keypad">
 
@@ -75,5 +75,7 @@ The device erases the Wi-Fi name and password, the server address, the device ke
 |---|---|
 | Another Wi-Fi or server | pair again |
 | A new key | add it to the server's accepted keys, pair the device with it, then remove the old key |
-| New software | load it again over USB ([step 3](s3-load-software.md)), then pair again. There is no update over Wi-Fi |
-| The device is no longer used | erase it (`pio run -t erase`, or load from the web page), so the Wi-Fi password and key are gone. They are stored unencrypted |
+| New software | load it again over USB ([step 3](s3-load-software.md)). The settings stay. There is no update over Wi-Fi |
+| The device is no longer used | erase it (`pio run -t erase`, or load from the web page with **Erase device** ticked), so the Wi-Fi password and key are gone. They are stored unencrypted |
+
+On path A, take the 5 V wire out of J2 before you plug in the USB cable.

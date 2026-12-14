@@ -2,10 +2,13 @@
 
 > Belum ada desain kotak untuk proyek ini. Berikut aturan untuk memilih dan memasang kotak sendiri.
 
+> **Listrik PLN bisa membunuh.** Jalur B: Masukkan PZEM dan terminal listrik PLN-nya ke dalam kotak berisolasi, dengan sekring, supaya tidak ada bagian bertegangan yang bisa tersentuh. Kerjakan hanya saat listrik mati.
+
 ## Yang Anda perlukan
 
-- Kotak yang cukup besar untuk papan layar dan papan antarmuka, dengan lubang untuk layarnya.
-- Empat sekrup M3 dan empat spacer (ganjal) untuk papan antarmuka.
+- Kotak yang cukup besar untuk papan layar, dengan lubang untuk layarnya.
+- Jalur A: ruang untuk papan antarmuka juga, dengan empat sekrup M3 dan empat spacer (ganjal) untuknya.
+- Jalur B: kotak berisolasi kedua, atau ruang tertutup, untuk PZEM dan terminal listrik PLN-nya, sekring dengan dudukannya, dan pengisi daya ponsel untuk layar.
 - Obeng.
 
 Papan antarmuka berukuran 96 x 64 mm. Keempat lubangnya berjarak 4 mm dari tiap sudut. [Model 3D](../../../hardware/rec-modbus/rec-modbus.step) membantu Anda memeriksa kecocokan sebelum membeli kotak.
@@ -15,7 +18,7 @@ Papan antarmuka berukuran 96 x 64 mm. Keempat lubangnya berjarak 4 mm dari tiap 
 ### Masukkan ke kotak
 
 1. Matikan semuanya.
-2. Pasang papan antarmuka dengan empat sekrup. Pakai spacer, supaya bagian bawahnya tidak menyentuh logam.
+2. Jalur A: pasang papan antarmuka dengan empat sekrup. Pakai spacer, supaya bagian bawahnya tidak menyentuh logam.
 3. Pasang papan layar sehingga layarnya terlihat dan bisa disentuh.
 4. Jauhkan kabel listrik PLN dari kabel tegangan rendah.
 5. Tahan setiap kabel di tempat masuk kotak, supaya tidak bisa tertarik lepas dari terminal sekrup.
@@ -43,7 +46,7 @@ Lihat [Saat jaringan putus](use-offline.md) untuk penjelasan poin 6 dan 7.
 
 | Masalah | Lihat di mana |
 |---|---|
-| Layar atau lampu tetap mati | kabel 5 V dan GND, dan catu daya 24 V |
+| Layar atau lampu tetap mati | jalur A: kabel 5 V dan GND, dan catu daya 24 V. Jalur B: pengisi daya dan kabelnya |
 | Masalah server atau dasbor | [Mengatasi masalah](use-problems.md#wi-fi-dan-server) |
 | Masalah meter | [Langkah 7](s7-connect-meter.md#kalau-tidak-sesuai) |
 

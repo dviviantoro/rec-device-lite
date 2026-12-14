@@ -45,7 +45,7 @@ The guesses that remain:
 - the Schneider standard serial settings
 - the standard Lovato address and speed
 
-The device rejects numbers that cannot be true (a voltage above 100 kV, a frequency above 1 kHz, a power factor above 1.5). So a wrong guess should show up as **Meter not responding**, not as wrong numbers. Compare with the meter's display anyway.
+The device rejects numbers that cannot be true (a voltage above 100 kV, a frequency above 1 kHz, a power factor above 1.5) and then shows **Meter not responding**. Not every wrong guess is caught: some can still give believable, wrong numbers. Always compare with the meter's display.
 
 ## What the device reads
 
@@ -55,6 +55,6 @@ On three-phase meters it shows one voltage (the average, or phase 1 if the table
 
 ## When the meter stops answering
 
-After 3 seconds without an answer the device treats the meter as faulty and stops storing and sending readings. After 5 seconds the screen shows a banner ("No reply for ...") and the light turns red. It carries on by itself when the meter answers again. The device never sends made-up or old numbers.
+After 3 seconds without an answer the device treats the meter as faulty and stops storing and sending readings. After 5 seconds the screen shows a banner ("No reply for ...") and the light turns red. It carries on by itself when the meter answers again. With the real software, the device never sends made-up or old numbers.
 
 To help fix an entry, report the meter model, its settings and what the device shows.

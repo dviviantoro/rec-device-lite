@@ -5,7 +5,7 @@
 | **Baud rate** | seberapa cepat data berjalan di jalur serial, dalam bit per detik |
 | **BLE** | Bluetooth Low Energy. Hanya dipakai untuk pairing |
 | **BOM** | bill of materials: daftar komponen untuk papan sirkuit |
-| **Commit** | langkah terakhir pairing: alat mencoba Wi-Fi dan server dengan pengaturan baru |
+| **Commit** | pesan terakhir halaman saat pairing, dikirim oleh **Save and finish**: simpan pengaturan sekarang. Alat juga melakukannya sendiri setelah 10 detik online |
 | **CPL** | component placement list: di mana setiap komponen diletakkan di papan dan ke arah mana |
 | **CT, VT** | trafo arus, trafo tegangan. Rasionya menskalakan angka yang ditampilkan meter |
 | **Dasbor** | halaman web milik server yang menampilkan data terbaru |

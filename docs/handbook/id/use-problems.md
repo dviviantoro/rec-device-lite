@@ -6,6 +6,8 @@ Pesan dari halaman web berbahasa Inggris. Artinya ditulis dalam kurung.
 
 ## Memasang perangkat lunak
 
+Di jalur A, lepas kabel 5 V dari J2 sebelum mencolokkan kabel USB, baik untuk memasang perangkat lunak maupun untuk membaca log serial.
+
 | Masalah | Yang harus dilakukan |
 |---|---|
 | Tidak ada port serial | pakai kabel USB yang bisa mengirim data. Pasang driver untuk chip USB papan |
@@ -54,7 +56,7 @@ Setelah mengubah sesuatu, pasang lagi perangkat lunaknya ([langkah 3](s3-load-so
 
 | Masalah | Yang harus dilakukan |
 |---|---|
-| **Meter tidak merespons** (PZEM) | periksa kabel dan pembagi tegangan, pin `METER_RX` dan `METER_TX` di `src/meter.cpp`, serta apakah PZEM mendapat listrik PLN dan 5 V. Pasang perangkat lunak `sim` untuk memastikan bagian lainnya bekerja |
+| **Meter tidak merespons** (PZEM) | periksa kabel dan pembagi tegangan, pin `METER_RX` dan `METER_TX` di `src/meter.cpp`, serta apakah PZEM mendapat listrik PLN dan 5 V. Pasang perangkat lunak `sim` untuk memastikan bagian lainnya bekerja, lalu pasang lagi perangkat lunak meter asli |
 | **Meter tidak merespons** (RS-485) | cocokkan alamat, baud rate, parity dan stop bit dengan meter. Tukar `A` dan `B`. Periksa level tegangan modul. Periksa pinnya |
 | Angka tampil tetapi salah | bandingkan dengan tampilan meter. Periksa pengaturan rasio CT atau VT (cara meter menskalakan arus dan tegangan besar). Lihat [seberapa bisa dipercaya tiap meter](ref-meters.md) |
 | Baris reset tidak ada | hanya PZEM yang punya |

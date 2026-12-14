@@ -45,7 +45,7 @@ Dugaan yang masih tersisa:
 - pengaturan serial standar Schneider
 - alamat dan kecepatan standar Lovato
 
-Alat menolak angka yang tidak mungkin benar (tegangan di atas 100 kV, frekuensi di atas 1 kHz, faktor daya di atas 1.5). Jadi dugaan yang salah seharusnya muncul sebagai **Meter tidak merespons**, bukan sebagai angka yang salah. Tetap bandingkan dengan tampilan meternya.
+Alat menolak angka yang tidak mungkin benar (tegangan di atas 100 kV, frekuensi di atas 1 kHz, faktor daya di atas 1.5) lalu menampilkan **Meter tidak merespons**. Tidak semua dugaan yang salah tertangkap: sebagian masih bisa menghasilkan angka salah yang terlihat masuk akal. Selalu bandingkan dengan tampilan meternya.
 
 ## Yang dibaca alat
 
@@ -55,6 +55,6 @@ Pada meter tiga fasa, alat menampilkan satu tegangan (rata-rata, atau fasa 1 bil
 
 ## Saat meter berhenti menjawab
 
-Setelah 3 detik tanpa jawaban, alat menganggap meter bermasalah dan berhenti menyimpan serta mengirim data. Setelah 5 detik layar menampilkan peringatan ("Tak ada balasan ...") dan lampu menjadi merah. Alat lanjut sendiri saat meter menjawab lagi. Alat tidak pernah mengirim angka karangan atau angka lama.
+Setelah 3 detik tanpa jawaban, alat menganggap meter bermasalah dan berhenti menyimpan serta mengirim data. Setelah 5 detik layar menampilkan peringatan ("Tak ada balasan ...") dan lampu menjadi merah. Alat lanjut sendiri saat meter menjawab lagi. Dengan perangkat lunak meter asli, alat tidak pernah mengirim angka karangan atau angka lama.
 
 Untuk membantu memperbaiki sebuah entri, laporkan model meter, pengaturannya dan apa yang ditampilkan alat.

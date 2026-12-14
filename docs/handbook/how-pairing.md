@@ -34,8 +34,8 @@ Requests and answers are JSON text, encrypted as above. One request, one answer.
 | `scan` | | `{"ok":true}`, starts a Wi-Fi scan |
 | `scan_result` | | `{"done":bool,"nets":[{"ssid","rssi","enc"}]}` (ask again until `done`) |
 | `meters` | | `{"meters":[{"key","name","addr","baud","par"}]}`: the profiles from `meter_profiles.cpp` with their starting values |
-| `set` | `ssid psk key url site limit_w tz_s interval_s lang pin ts meter maddr mbaud mpar` | `{"ok":true}` or `{"ok":false,"err":"..."}`. Keeps the settings, **does not use them yet** |
-| `commit` | | `{"ok":true}`, starts joining Wi-Fi and checking the server |
+| `set` | `ssid psk key url site limit_w tz_s interval_s lang pin ts meter maddr mbaud mpar` | `{"ok":true}` or `{"ok":false,"err":"..."}`. Keeps the settings; about 1.6 seconds later the device joins by itself |
+| `commit` | | `{"ok":true}`. Counts only when the state is `online`: save the settings, then restart |
 | `status` | | `{"state","step","err","code","http","ip","rssi"}` for the page to ask about |
 | `retry` | | `{"ok":true}`, joins again with the kept settings |
 
@@ -43,7 +43,7 @@ Requests and answers are JSON text, encrypted as above. One request, one answer.
 
 `set` refuses, with an `err` text: a missing Wi-Fi name, key or address; an unknown meter name; a meter address outside 1 to 248, a baud rate outside the standard list (1200 to 115200) or a parity code outside 0 to 3; a PIN that is not 6 digits. `ts` is the phone's clock in Unix seconds (seconds since 1970). If it is believable, the device sets its clock from it, so the time is right even before the server answers.
 
-On `done` the device saves to NVS, turns Bluetooth off and restarts into RUN mode. The page therefore sees a lost connection right after `done`. That is expected.
+There is no `done` command. In state `online` the device saves to NVS when it receives `commit` (the page's **Save and finish**), or by itself after 10 seconds, and restarts into RUN mode 3 seconds later. Tapping **Open dashboard** on the screen does both at once. Bluetooth is off after the restart, so the page sees a lost connection. That is expected.
 
 ## The server check during pairing
 

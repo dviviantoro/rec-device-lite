@@ -34,8 +34,8 @@ Permintaan dan jawaban berupa teks JSON, dienkripsi seperti di atas. Satu permin
 | `scan` | | `{"ok":true}`, memulai pemindaian Wi-Fi |
 | `scan_result` | | `{"done":bool,"nets":[{"ssid","rssi","enc"}]}` (tanyakan lagi sampai `done`) |
 | `meters` | | `{"meters":[{"key","name","addr","baud","par"}]}`: profil dari `meter_profiles.cpp` beserta nilai awalnya |
-| `set` | `ssid psk key url site limit_w tz_s interval_s lang pin ts meter maddr mbaud mpar` | `{"ok":true}` atau `{"ok":false,"err":"..."}`. Menampung pengaturan, **belum memakainya** |
-| `commit` | | `{"ok":true}`, mulai masuk ke Wi-Fi dan memeriksa server |
+| `set` | `ssid psk key url site limit_w tz_s interval_s lang pin ts meter maddr mbaud mpar` | `{"ok":true}` atau `{"ok":false,"err":"..."}`. Menampung pengaturan; sekitar 1.6 detik kemudian alat masuk sendiri |
+| `commit` | | `{"ok":true}`. Hanya berlaku saat keadaannya `online`: simpan pengaturan, lalu menyala ulang |
 | `status` | | `{"state","step","err","code","http","ip","rssi"}` untuk ditanyakan halaman |
 | `retry` | | `{"ok":true}`, masuk lagi dengan pengaturan yang ditampung |
 
@@ -43,7 +43,7 @@ Permintaan dan jawaban berupa teks JSON, dienkripsi seperti di atas. Satu permin
 
 `set` menolak, dengan teks `err`: nama Wi-Fi, kunci atau alamat yang kosong; nama meter yang tidak dikenal; alamat meter di luar 1 sampai 248, baud rate di luar daftar standar (1200 sampai 115200) atau kode parity di luar 0 sampai 3; PIN yang bukan 6 digit. `ts` adalah jam ponsel dalam detik Unix (detik sejak 1970). Kalau masuk akal, alat mengatur jamnya dari situ, sehingga waktunya sudah benar bahkan sebelum server menjawab.
 
-Saat `done`, alat menyimpan ke NVS, mematikan Bluetooth dan menyala ulang ke mode RUN. Karena itu halaman melihat sambungan putus tepat setelah `done`. Itu memang diharapkan.
+Tidak ada perintah `done`. Dalam keadaan `online`, alat menyimpan ke NVS saat menerima `commit` (tombol **Save and finish** di halaman), atau sendiri setelah 10 detik, lalu menyala ulang ke mode RUN 3 detik kemudian. Mengetuk **Buka dasbor** di layar melakukan keduanya sekaligus. Bluetooth mati setelah menyala ulang, jadi halaman melihat sambungan putus. Itu memang diharapkan.
 
 ## Pemeriksaan server saat pairing
 

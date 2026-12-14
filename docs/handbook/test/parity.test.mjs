@@ -101,13 +101,10 @@ test('an English screen is reported when the Indonesian one exists', () => {
   assert.equal(problems(changed('en-x.png', 'id-x.png'), extra), '');
 });
 
-test('the screens shown before the language is chosen may stay English', () => {
-  const extra = [['screens/en-p1-pair.png', 'p'], ['screens/id-p1-pair.png', 'p'], ['screens/en-p2-connected.png', 'p'], ['screens/id-p2-connected.png', 'p']];
+test('the pairing screens need the Indonesian pictures too: the language can be chosen on them', () => {
   for (const name of ['en-p1-pair.png', 'en-p2-connected.png']) {
-    const p = pair(ID.replace('en-x.png', name), extra);
-    const en = load(p.root, [{ file: 'a.md' }], LANGS).get('a.md');
-    fs.writeFileSync(path.join(p.root, 'a.md'), en.md.replace('en-x.png', name));
-    assert.equal(checkParity(load(p.root, [{ file: 'a.md' }], LANGS), p.root).join('\n'), '');
+    const extra = [[`screens/${name}`, 'p'], [`screens/id-${name.slice(3)}`, 'p']];
+    assert.match(problems(ID.replace('en-x.png', name), extra), /use the Indonesian picture/);
   }
 });
 
@@ -127,4 +124,39 @@ test('a link to a chapter still to be translated is allowed only while the langu
   const docs = load(root, entries, published(['en', 'id']));
   assert.deepEqual(checkLinks(docs, root, unwritten(entries, published(['en']))), []);
   assert.deepEqual(checkLinks(docs, root, unwritten(entries, published(['en', 'id']))), ['id/a.md: broken link "b.md"']);
+});
+
+/** A one-chapter book in both languages, with the given file name and texts. */
+function chapter(file, en, id) {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'hb-'));
+  const root = path.join(repo, 'book');
+  fs.mkdirSync(path.join(root, 'id'), { recursive: true });
+  fs.writeFileSync(path.join(root, file), en);
+  fs.writeFileSync(path.join(root, 'id', file), id);
+  return checkParity(load(root, [{ file }], LANGS), root).join('\n');
+}
+
+const table = (...rows) => `# T\n\n| A | B |\n|---|---|\n${rows.map((r) => `| ${r[0]} | ${r[1]} |`).join('\n')}\n`;
+
+test('pins swapped between two cells of a row are reported', () => {
+  const en = table(['`IO22` sends', '`IO35` receives']);
+  assert.match(chapter('a.md', en, table(['`IO35` kirim', '`IO22` terima'])), /id\/a\.md: table 1/);
+  assert.equal(chapter('a.md', en, table(['`IO22` kirim', '`IO35` terima'])), '');
+});
+
+test('limits swapped between two rows are reported', () => {
+  const en = table(['5V', '4.8 to 5.1 V'], ['3V3', '3.2 to 3.4 V']);
+  assert.match(chapter('a.md', en, table(['5V', '3.2 sampai 3.4 V'], ['3V3', '4.8 sampai 5.1 V'])), /id\/a\.md: table 1/);
+});
+
+test('values swapped between two list items are reported', () => {
+  const en = '# T\n\n1. Put `A` on 5 V.\n2. Put `B` on 3 V.\n';
+  assert.match(chapter('a.md', en, '# T\n\n1. Pasang `B` ke 5 V.\n2. Pasang `A` ke 3 V.\n'), /id\/a\.md: list item 1/);
+  assert.equal(chapter('a.md', en, '# T\n\n1. Ke 5 V, pasang `A`.\n2. Ke 3 V, pasang `B`.\n'), '');
+});
+
+test('the word list may be sorted in its own language, but its rows must still match', () => {
+  const en = table(['`A`', '9600'], ['`B`', '230']);
+  assert.equal(chapter('ref-words.md', en, table(['`B`', '230'], ['`A`', '9600'])), '');
+  assert.match(chapter('ref-words.md', en, table(['`B`', '9600'], ['`A`', '230'])), /id\/ref-words\.md: table 1/);
 });

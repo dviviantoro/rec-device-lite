@@ -26,7 +26,7 @@ Layar meredup, sampai 15 %, setelah 60 detik tanpa sentuhan. Sentuh untuk memban
 
 Kalau Anda memasang PIN saat pairing, seluruh tab **Pengaturan** memintanya. Tiga kali salah mengunci tombol selama 60 detik.
 
-Tidak ada PIN bawaan pabrik. PIN yang lupa tidak bisa dipulihkan. Satu-satunya cara adalah menghapus alat: pasang lagi perangkat lunaknya ([langkah 3](s3-load-software.md)) lalu pairing lagi.
+Tidak ada PIN bawaan pabrik. PIN yang lupa tidak bisa dipulihkan. Satu-satunya cara adalah menghapus alat: jalankan `pio run -t erase` lalu pasang lagi perangkat lunaknya, atau pasang dari halaman web dengan **Erase device** dicentang ([langkah 3](s3-load-software.md)). Setelah itu pairing lagi. Upload biasa tidak menghapus PIN. Di jalur A, lepas kabel 5 V dari J2 sebelum mencolokkan kabel USB.
 
 <img src="../../screens/id-m8-pin.png" width="170" alt="Tombol angka PIN">
 
@@ -75,5 +75,7 @@ Alat menghapus nama dan kata sandi Wi-Fi, alamat server, kunci perangkat, nama l
 |---|---|
 | Wi-Fi atau server lain | pairing lagi |
 | Kunci baru | tambahkan ke daftar kunci yang diterima server, pairing alat dengannya, lalu hapus kunci lama |
-| Perangkat lunak baru | pasang lagi lewat USB ([langkah 3](s3-load-software.md)), lalu pairing lagi. Tidak ada pembaruan lewat Wi-Fi |
-| Alat tidak dipakai lagi | hapus isinya (`pio run -t erase`, atau pasang dari halaman web), supaya kata sandi Wi-Fi dan kuncinya hilang. Keduanya disimpan tanpa enkripsi |
+| Perangkat lunak baru | pasang lagi lewat USB ([langkah 3](s3-load-software.md)). Pengaturannya tetap ada. Tidak ada pembaruan lewat Wi-Fi |
+| Alat tidak dipakai lagi | hapus isinya (`pio run -t erase`, atau pasang dari halaman web dengan **Erase device** dicentang), supaya kata sandi Wi-Fi dan kuncinya hilang. Keduanya disimpan tanpa enkripsi |
+
+Di jalur A, lepas kabel 5 V dari J2 sebelum mencolokkan kabel USB.

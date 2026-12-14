@@ -7,10 +7,21 @@
 ## Yang Anda perlukan
 
 - Komputer yang berada di jaringan Wi-Fi yang sama dengan layar.
-- Berkas proyek dari [langkah 3](s3-load-software.md). Kalau Anda memakai cara B, unduh sekarang: [berkas proyek](https://github.com/dviviantoro/rec-device-lite/archive/refs/heads/main.zip).
+- Berkas proyek dari [langkah 3](s3-load-software.md). Kalau Anda memakai cara B, unduh sekarang: [berkas proyek](https://github.com/dviviantoro/rec-device-lite/archive/refs/heads/main.zip). Ekstrak unduhan itu: Anda mendapat folder `rec-device-lite-main`.
 - **Node.js** versi 20 atau lebih baru, program gratis untuk menjalankan server.
 
 ## Lakukan ini
+
+### Buka terminal di folder proyek
+
+**Terminal** adalah jendela tempat Anda mengetik perintah lalu menekan Enter. Folder proyek adalah `rec-device-lite-main`, folder hasil ekstrak tadi.
+
+| Komputer | Cara membuka terminal di folder itu |
+|---|---|
+| Windows | buka folder itu di File Explorer, klik kolom alamat, ketik `cmd` lalu tekan Enter |
+| macOS | buka aplikasi Terminal, ketik `cd`, satu spasi, seret folder itu ke jendelanya lalu tekan Enter |
+| Linux | buka folder itu di pengelola berkas, klik kanan di tempat kosong lalu pilih **Open in Terminal** |
+| Visual Studio Code di macOS atau Linux | dengan folder itu terbuka, pilih **Terminal**, lalu **New Terminal** di menu |
 
 ### Pasang Node.js
 
@@ -74,6 +85,14 @@ Tekan Ctrl+C untuk berhenti.
 | `REC_KEYS` | `demo-key` | kunci perangkat yang diterima, dipisah koma, jadi setiap alat bisa punya kunci sendiri |
 | `DATA_DIR` | `server/data` | folder untuk `readings.ndjson`, tempat data disimpan |
 | `HTTPS=1` | mati | melayani HTTPS dengan sertifikat buatan sendiri. Hanya untuk halaman pairing |
+
+Untuk memakai sebuah pengaturan, tulis di depan perintahnya. Di macOS atau Linux:
+
+```bash
+PORT=9000 npm start
+```
+
+Di jendela perintah Windows (`cmd`, bukan PowerShell), ketik `set PORT=9000`, tekan Enter, lalu ketik `npm start`. Pengaturan lain bekerja dengan cara yang sama.
 
 Data juga disimpan di `server/data/readings.ndjson` dan dimuat lagi saat server dijalankan berikutnya.
 

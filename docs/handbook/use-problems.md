@@ -4,6 +4,8 @@ Find the part that does not work, then go down its table. If a table does not he
 
 ## Loading the software
 
+On path A, take the 5 V wire out of J2 before you plug in the USB cable, both to load software and to read the serial log.
+
 | Problem | What to do |
 |---|---|
 | No serial port appears | use a USB cable that carries data. Install the driver for the board's USB chip |
@@ -52,7 +54,7 @@ After a change, load the software again ([step 3](s3-load-software.md)).
 
 | Problem | What to do |
 |---|---|
-| **Meter not responding** (PZEM) | check the wiring and the voltage divider, the `METER_RX` and `METER_TX` pins in `src/meter.cpp`, and that the PZEM has mains and 5 V. Load the `sim` software to check that everything else works |
+| **Meter not responding** (PZEM) | check the wiring and the voltage divider, the `METER_RX` and `METER_TX` pins in `src/meter.cpp`, and that the PZEM has mains and 5 V. Load the `sim` software to check that everything else works, then load the real software again |
 | **Meter not responding** (RS-485) | check address, baud rate, parity and stop bits against the meter. Swap `A` and `B`. Check the module's voltage level. Check the pins |
 | Numbers are shown but wrong | compare with the meter's display. Check the CT or VT ratio setting (how the meter scales big currents and voltages). See [how far each meter can be trusted](ref-meters.md) |
 | The reset row is missing | only the PZEM has it |

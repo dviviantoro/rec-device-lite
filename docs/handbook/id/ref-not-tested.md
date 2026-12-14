@@ -43,7 +43,7 @@ Baca ini sebelum mempercayakan proyek ini untuk hal yang sungguhan.
 
 ## Dugaan di dalam profil meter
 
-Belum ada yang dicek pada meter. Nilai yang mustahil ditolak, jadi dugaan yang salah seharusnya muncul sebagai gangguan meter, bukan sebagai angka yang salah. Tetap bandingkan dengan tampilan meternya.
+Belum ada yang dicek pada meter. Nilai yang mustahil ditolak dan muncul sebagai gangguan meter, tetapi dugaan yang salah masih bisa menghasilkan angka salah yang terlihat masuk akal. Bandingkan dengan tampilan meternya.
 
 | Meter | Dugaan |
 |---|---|

@@ -100,9 +100,16 @@ export function checkMissing(docs, entries, langs) {
 
 const unprefixed = (src) => path.posix.basename(src).replace(/^(en|id)-/, '');
 
+/** The code words and numbers of one table cell or list item. */
+function marks(text) {
+  const words = [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  const numbers = text.replace(/`[^`]+`/g, ' ').replace(/\]\([^)]*\)/g, ']').replace(/<[^>]+>/g, ' ').match(/\d+(\.\d+)?/g) ?? [];
+  return [...words, ...numbers].sort().join(' ');
+}
+
 /** What must be the same in a chapter and its translation. */
 function facts(doc) {
-  const commands = [], output = [], words = new Set(), addresses = new Set(), links = [];
+  const commands = [], output = [], words = new Set(), addresses = new Set(), links = [], tables = [], items = [];
   let warnings = 0, rows = 0;
   walk(doc.tokens, (t) => {
     if (t.type === 'code' && t.lang === 'bash') {
@@ -114,13 +121,19 @@ function facts(doc) {
     if (t.type === 'code' && t.lang === 'output') output.push(t.text.trim());
     if (t.type === 'codespan') words.add(t.text);
     if (t.type === 'blockquote') warnings++;
-    if (t.type === 'table') rows += t.rows.length;
+    if (t.type === 'table') {
+      rows += t.rows.length;
+      tables.push([t.header, ...t.rows].map((row) => row.map((c) => marks(c.text)).join(' | ')));
+    }
+    if (t.type === 'list') items.push(...t.items.map((i) => marks(i.text)));
     if (t.type === 'link') { links.push(t.href); if (isExternal(t.href)) addresses.add(t.href); }
   });
   // Numbers in what the reader sees: link targets and HTML tags are left out.
   const seen = doc.md.replace(/\]\([^)]*\)/g, ']').replace(/<[^>]+>/g, ' ');
   return {
     links,
+    tables,
+    items,
     headings: doc.headings.map((h) => h.depth).join(' '),
     commands: commands.join('\n'),
     output: output.join('\n'),
@@ -139,8 +152,11 @@ function setDifference(en, other) {
   return missing.length || extra.length ? `missing: ${missing.join(', ') || '-'}; extra: ${extra.join(', ') || '-'}` : '';
 }
 
-// A new device shows these in English: the language is only applied once the pairing page sends the settings.
-const SHOWN_BEFORE_LANGUAGE = ['en-p1-pair.png', 'en-p2-connected.png'];
+// A word list is sorted by its own language, so only its rows are compared, not their order.
+const SORTED_BY_WORD = ['ref-words.md'];
+
+/** The first position where two lists differ, or -1. */
+const firstDifference = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => i).find((i) => a[i] !== b[i]) ?? -1;
 
 /** Differences between each translated chapter and its English original. */
 export function checkParity(docs, root) {
@@ -161,9 +177,19 @@ export function checkParity(docs, root) {
     }
     if (en.warnings !== own.warnings) report(`warnings differ: ${en.warnings} in English, ${own.warnings} here`);
     if (en.rows !== own.rows) report(`table rows differ: ${en.rows} in English, ${own.rows} here`);
+    // Values must also stay in their place: two swapped pins keep every number and still wire the board wrong.
+    const sorted = SORTED_BY_WORD.includes(path.posix.basename(d.file));
+    en.tables.forEach((table, t) => {
+      const a = sorted ? [...table].sort() : table;
+      const b = sorted ? [...(own.tables[t] ?? [])].sort() : own.tables[t] ?? [];
+      const i = firstDifference(a, b);
+      if (i >= 0) report(`table ${t + 1}, row ${i}: numbers or code words moved (English "${a[i]}", here "${b[i] ?? ''}")`);
+    });
+    const item = firstDifference(en.items, own.items);
+    if (item >= 0) report(`list item ${item + 1}: numbers or code words moved (English "${en.items[item] ?? ''}", here "${own.items[item] ?? ''}")`);
     for (const src of imageRefs(d)) {
       const name = path.posix.basename(src);
-      if (name.startsWith('en-') && !SHOWN_BEFORE_LANGUAGE.includes(name) && fs.existsSync(path.join(screens, `id-${name.slice(3)}`))) report(`use the Indonesian picture id-${name.slice(3)}, not ${name}`);
+      if (name.startsWith('en-') && fs.existsSync(path.join(screens, `id-${name.slice(3)}`))) report(`use the Indonesian picture id-${name.slice(3)}, not ${name}`);
     }
     for (const href of own.links) {
       const rel = isExternal(href) ? '' : href.split('#')[0];

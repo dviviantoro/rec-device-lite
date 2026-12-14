@@ -7,7 +7,7 @@
 | **Baud rate** | how fast data travels on a serial line, in bits per second |
 | **BLE** | Bluetooth Low Energy. Used only for pairing |
 | **BOM** | bill of materials: the list of parts for the circuit board |
-| **Commit** | the last pairing step: the device tries the Wi-Fi and the server with the new settings |
+| **Commit** | the page's last message in pairing, sent by **Save and finish**: save the settings now. The device also does it by itself after 10 seconds online |
 | **CPL** | component placement list: where each part goes on the board and which way it points |
 | **CT, VT** | current transformer, voltage transformer. Their ratio scales what a meter shows |
 | **Dashboard** | the web page of the server that shows the latest readings |

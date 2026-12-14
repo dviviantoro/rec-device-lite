@@ -19,6 +19,8 @@ Perangkat lunak di dalam alat disebut **firmware**. Papan ESP32 baru belum punya
 
 Halaman web hanya memasang perangkat lunak untuk meter **asli**. Sebelum meter tersambung, layar menampilkan **Meter tidak merespons**. Itu wajar. Anda tetap bisa mengerjakan langkah 4 dan 5.
 
+> Kedua cara ini belum pernah dicoba pada papan asli. Kalau halaman web gagal, pakai cara A dan catat pesan dari halaman itu.
+
 ### Cara A: dengan PlatformIO, memakai meter tiruan
 
 1. Unduh [berkas proyek](https://github.com/dviviantoro/rec-device-lite/archive/refs/heads/main.zip).
@@ -35,7 +37,7 @@ Halaman web hanya memasang perangkat lunak untuk meter **asli**. Sebelum meter t
 pio run -e sim -t upload
 ```
 
-Pertama kali, banyak alat diunduh dan perlu beberapa menit.
+Pertama kali, banyak alat diunduh dan perlu beberapa menit. Langkah 7 mengganti meter tiruan dengan meter asli Anda.
 
 Untuk melihat laporan dari perangkat lunak di layar, ketik:
 
@@ -47,14 +49,13 @@ Ini disebut **log serial**. Kecepatannya 115200 baud. Tekan Ctrl+C untuk berhent
 
 ### Cara B: dari halaman web
 
-> Memasang dari halaman web belum dicoba pada papan asli. Kalau gagal, pakai cara A dan catat pesan dari halaman itu.
-
 1. Di komputer, buka <https://dviviantoro.github.io/rec-device-lite/> dengan Chrome atau Edge.
 2. Buka **Fresh ESP32? Install the firmware from this page** (pasang firmware dari halaman ini).
 3. Sambungkan papan dengan kabel USB.
 4. Tekan **Install firmware** (pasang firmware) dan pilih port serial papan pada daftar.
-5. Setujui penghapusan. Semua isi papan terhapus, termasuk pengaturan tersimpan.
-6. Tunggu sampai prosesnya selesai. Papan menyala ulang.
+5. Di jendela yang terbuka, pilih **Install REC energy monitor** (pasang REC energy monitor).
+6. Centang **Erase device** (hapus perangkat), lalu tekan **Next** (lanjut). Untuk papan baru, ini yang benar: semua isinya terhapus, termasuk pengaturan tersimpan. Teks di halaman itu menyebut semuanya dihapus, tetapi itu hanya terjadi kalau kotak itu dicentang.
+7. Tekan **Install** (pasang) dan tunggu sampai selesai. Papan menyala ulang.
 
 Chrome di Android, Safari dan Firefox tidak bisa melakukan ini.
 
@@ -74,15 +75,15 @@ Untuk menghapus papan sampai bersih, jalankan ini lalu pasang lagi perangkat lun
 pio run -t erase
 ```
 
-Tidak ada pembaruan lewat Wi-Fi. Untuk memperbarui alat, pasang lagi lewat USB, lalu pairing lagi.
+Tidak ada pembaruan lewat Wi-Fi. Untuk memperbarui alat, pasang lagi lewat USB. Pengaturannya tetap ada kecuali papan dihapus (`pio run -t erase`, atau **Erase device** dicentang di halaman web).
 
 ## Yang akan Anda lihat
 
-Layar menampilkan kode QR, nama seperti `REC-A1B2` dan **kode pairing** 6 digit. Lampu di papan berkedip biru.
+Layar menampilkan kode QR, nama seperti `REC-A1B2` dan **kode pairing** 6 digit. Lampu di papan berkedip biru. Di bagian bawah, ketuk **ID** untuk bahasa Indonesia atau **EN** untuk bahasa Inggris. Jangan ketuk **Lanjut offline**: tombol itu meninggalkan layar pairing. Kalau terlanjur, matikan lalu nyalakan lagi papannya.
 
-<img src="../../screens/en-p1-pair.png" width="200" alt="Layar pairing dengan kode QR dan kode 6 digit">
+<img src="../../screens/id-p1-pair.png" width="200" alt="Layar pairing dengan kode QR dan kode 6 digit">
 
-Pada alat baru layarnya masih berbahasa Inggris. Bahasanya berubah setelah ponsel mengirim pengaturan.
+Layar mula-mula berbahasa Inggris. Gambar di atas memperlihatkannya setelah **ID** diketuk.
 
 Log serial menampilkan baris seperti ini di bagian awal:
 

@@ -19,7 +19,16 @@ Now you join the parts together. Switch everything off before you touch a wire.
 
 ## Do this
 
+### First, if you used the pretend meter
+
+1. Connect the screen to the computer with USB, with nothing else connected to it.
+2. Load the real software: `pio run -t upload`.
+3. On the screen, open **Settings**, tap **Re-pair device** and pair again ([step 5](s5-pair.md)). This time choose your real meter, with its address, baud rate and serial format.
+4. Unplug the USB cable from the screen before you wire anything.
+
 ### Path A: industrial meter
+
+> **Mains electricity can kill.** The meter's data terminals, and your 24 V supply, may sit inside a panel with live parts. Switch the panel off before you open it, or ask a qualified electrician. A plug-in 24 V adapter avoids mains wiring.
 
 <img src="img/wiring-board.svg" width="700" alt="Wiring between the 24 V supply, the interface board, the screen and the meter">
 
@@ -32,7 +41,7 @@ The screw terminals on the board:
 | **J3** to the screen | IO22 (screen sends) | IO35 (screen receives) | |
 | **J4** to the meter | A (D+) | B (D-) | SG (signal ground) |
 
-Join the screen with four short wires. **P1** and **P3** are the names of two connectors on the screen board.
+With the USB cable unplugged, join the screen with four short wires. **P1** and **P3** are the names of two connectors on the screen board.
 
 | Interface board | Screen board |
 |---|---|
@@ -48,7 +57,7 @@ Then the meter:
 3. Slide `SW1` to **ON** if the board is at one end of the cable. This adds a **termination** resistor that stops echoes on the wires. With one meter on a long cable, it is ON. In the middle of a chain of devices, leave it OFF.
 4. Make sure the other end of the cable is terminated too.
 5. Do not remove the resistors R13 and R14. The board needs them to send.
-6. Connect the 24 V supply to J1 and switch on. With a bench supply, set the current limit to 1 A.
+6. Unplug the USB cable from the screen. Then connect the 24 V supply to J1 and switch on. With a bench supply, set the current limit to 1 A.
 
 Makers name `A` and `B` differently. If the meter does not answer, swap the two wires.
 
@@ -68,6 +77,8 @@ A ready-made RS-485 module instead of the board: its two data pins (often named 
 | `TX` | `IO35`, through a voltage divider |
 
 The PZEM sends 5 V signals, but the screen takes only 3.3 V. The **voltage divider** lowers them: 10 k from PZEM `TX` to `IO35`, and 20 k from `IO35` to `GND`. A ready-made level shifter does the same job.
+
+Wire with the USB cable unplugged. Before you connect the PZEM's `5V`, plug the screen into a phone charger with a USB output and measure `VIN` against `GND`: it must be about 5 V. Unplug it again, connect the wire, and then power the screen from the charger.
 
 ### Compare the numbers with the meter
 
@@ -91,7 +102,7 @@ The software expects the screen to receive on IO35 and send on IO22. These are a
 
 ## If you don't
 
-After 3 seconds without an answer, the screen treats the meter as faulty and stops storing and sending readings. After 5 seconds it shows a banner and the light turns red. It never shows made-up or old numbers.
+After 3 seconds without an answer, the screen treats the meter as faulty and stops storing and sending readings. After 5 seconds it shows a banner and the light turns red. With the real software, it never shows made-up or old numbers.
 
 <img src="../screens/en-m3-fault.png" width="200" alt="The meter fault banner">
 
@@ -100,8 +111,9 @@ After 3 seconds without an answer, the screen treats the meter as faulty and sto
 | **Meter not responding** (path A) | check address, baud rate, parity and stop bits against the meter. Swap `A` and `B`. Check the four screen wires |
 | **Meter not responding** (path B) | check the wiring and the divider, and that the PZEM has mains and 5 V |
 | The numbers are wrong | compare with the meter's display. Check the CT ratio. See [how far each meter can be trusted](ref-meters.md) |
+| The numbers drift around 1200 W and do not match the meter (path A: the `TX` and `RX` lights stay dark) | the screen still has the pretend-meter software: load the real software (`pio run -t upload`) and pair again |
 
-To find out whether the fault is in the screen or the meter, load the pretend-meter software ([step 3](s3-load-software.md)).
+To find out whether the fault is in the screen or the meter, load the pretend-meter software ([step 3](s3-load-software.md)). Afterwards load the real software again (`pio run -t upload`).
 
 ## Next
 

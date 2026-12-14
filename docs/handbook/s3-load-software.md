@@ -19,6 +19,8 @@ The software inside a device is called **firmware**. A new ESP32 board has none,
 
 The web page installs only the software for a **real** meter. Until a meter is connected, the screen shows **Meter not responding**. That is normal. You can still do steps 4 and 5.
 
+> Neither way has been tried on a real board yet. If the web page fails, use way A and note what the page said.
+
 ### Way A: with PlatformIO, using a pretend meter
 
 1. Download the [project files](https://github.com/dviviantoro/rec-device-lite/archive/refs/heads/main.zip).
@@ -35,7 +37,7 @@ The web page installs only the software for a **real** meter. Until a meter is c
 pio run -e sim -t upload
 ```
 
-The first time, it downloads many tools and takes several minutes.
+The first time, it downloads many tools and takes several minutes. Step 7 replaces the pretend meter with your real one.
 
 To watch what the screen's software reports, type:
 
@@ -47,14 +49,13 @@ This is the **serial log**. It runs at 115200 baud. Press Ctrl+C to stop it.
 
 ### Way B: from the web page
 
-> Loading from the web page has not been tried on a real board. If it fails, use way A and note what the page said.
-
 1. On the computer, open <https://dviviantoro.github.io/rec-device-lite/> in Chrome or Edge.
 2. Open **Fresh ESP32? Install the firmware from this page**.
 3. Connect the board with the USB cable.
 4. Press **Install firmware** and pick the board's serial port in the list.
-5. Confirm the erase. Everything on the board is wiped, saved settings too.
-6. Wait until the progress finishes. The board restarts.
+5. In the window that opens, choose **Install REC energy monitor**.
+6. Tick **Erase device**, then press **Next**. For a new board this is right: it wipes everything on it, saved settings too. The page text says that everything is erased, but that only happens when this box is ticked.
+7. Press **Install** and wait until it finishes. The board restarts.
 
 Chrome on Android, Safari and Firefox cannot do this.
 
@@ -74,11 +75,11 @@ To wipe a board completely, run this and then load the software again:
 pio run -t erase
 ```
 
-There is no update over Wi-Fi. To update a device, load it again over USB, then pair it again.
+There is no update over Wi-Fi. To update a device, load it again over USB. Its settings stay unless you erase the board (`pio run -t erase`, or **Erase device** ticked on the web page).
 
 ## You should see
 
-The screen shows a QR code, a name like `REC-A1B2` and a 6-digit **pairing code**. The light on the board blinks blue.
+The screen shows a QR code, a name like `REC-A1B2` and a 6-digit **pairing code**. The light on the board blinks blue. At the bottom, tap **ID** or **EN** to choose the screen's language. Do not tap **Continue offline**: it leaves the pairing screen. If you did, switch the board off and on.
 
 <img src="../screens/en-p1-pair.png" width="200" alt="Pairing screen with QR code and 6-digit code">
 

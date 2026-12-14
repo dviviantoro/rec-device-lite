@@ -2,7 +2,7 @@
 
 Hanya untuk jalur A. Kalau Anda memilih sensor PZEM, lanjut ke [langkah 3](s3-load-software.md).
 
-**Papan antarmuka** berada di antara meter dan layar. Papan ini mengambil 24 V dari panel Anda, memberi layar 5 V, dan menyambungkan dua kabel meter dengan aman. Anda memesannya dalam keadaan sudah terpasang komponen dari **JLCPCB**, pabrik yang membuat papan sirkuit dan menyolder komponennya.
+**Papan antarmuka** berada di antara meter dan layar. Papan ini mengambil 24 V dari catu daya, memberi layar 5 V, dan menyambungkan dua kabel meter dengan aman. Anda memesannya dalam keadaan sudah terpasang komponen dari **JLCPCB**, pabrik yang membuat papan sirkuit dan menyolder komponennya.
 
 <img src="../../../hardware/rec-modbus/img/3d-angle.png" width="520" alt="Gambar 3D papan antarmuka">
 

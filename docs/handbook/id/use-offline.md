@@ -20,7 +20,7 @@ Saat sambungan kembali, lampu menjadi hijau, jumlahnya turun, dan data yang tadi
 | | |
 |---|---|
 | Ruang | 21000 data, sekitar 500 KB dari area data alat sebesar 896 KB |
-| Kerincian | semua data untuk 1 jam pertama offline (720 pada jeda standar 5 detik), setelah itu satu data setiap 30 detik. Jumlahnya cukup untuk sekitar 7 hari |
+| Kerincian | semua data untuk satu jam pertama offline (720 pada jeda standar 5 detik), setelah itu satu data setiap 30 detik. Jumlahnya cukup untuk sekitar 7 hari |
 | Total | penghitung energi terus bertambah, jadi totalnya tetap tepat. Hanya grafik daya yang jadi kurang rinci |
 | Saat penuh | data paling lama dihapus untuk memberi ruang |
 

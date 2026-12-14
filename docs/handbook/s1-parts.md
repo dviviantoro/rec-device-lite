@@ -25,7 +25,7 @@ The screen can read one meter. There are two ways.
 | What it is | an energy meter that is already installed and has an **RS-485** connection | a small, cheap sensor module called **PZEM-004T v3** |
 | Good for | a factory, a building, a panel with a proper meter | one circuit at home or on a bench |
 | Extra circuit board | yes, you order it in step 2 | no |
-| Mains wiring by you | none: the meter is already wired | yes, the sensor measures mains directly |
+| Mains wiring by you | none: the meter is already wired. Its data terminals may sit inside a live panel: see [step 7](s7-connect-meter.md) | yes, the sensor measures mains directly |
 | Steps to follow | all eight | skip steps 2 and 6 |
 
 **RS-485** is a pair of wires that industrial devices use to talk. Over those wires the meter speaks **Modbus RTU**: the screen asks a question, the meter answers with numbers.
@@ -54,11 +54,14 @@ Find these in the meter's menu or manual. You need them in step 5.
 | Android phone with Chrome | A and B | to set the screen up. An iPhone cannot do it |
 | 2.4 GHz Wi-Fi network | A and B | the screen cannot join a 5 GHz network |
 | [Interface board](s2-order-board.md) | A | you order it in step 2 |
-| 24 V DC power supply | A | **DC** means direct current, like a battery. The board accepts 9 to 36 V DC |
+| 24 V DC power supply | A | **DC** means direct current, like a battery. The board accepts 9 to 36 V DC. A plug-in adapter saves you from wiring mains |
 | Twisted-pair cable | A | for the two meter wires `A` and `B`. A network cable works |
 | Four short wires | A | from the interface board to the screen |
 | **PZEM-004T v3** | B | with its current transformer (the ring around the live wire) |
 | Two resistors, 10 k and 20 k | B | or a ready-made **level shifter**. They lower a 5 V signal to 3.3 V |
+| Terminal block, or a soldering iron | B | to join the two resistors and the wires |
+| A phone charger with a USB output | B | powers the screen, and the screen powers the PZEM |
+| Cables with small 4-pin plugs for the screen's connectors **P1** and **P3** | A and B | check which plug your board has, and whether cables came with it |
 
 Instead of the interface board you can use a ready-made RS-485 module. Buy one that is **isolated** (no direct wire between the meter side and the screen side), **auto-direction** (needs no extra control pin) and uses **3.3 V** logic.
 

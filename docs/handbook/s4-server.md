@@ -7,10 +7,21 @@ The **server** is a program that receives the readings and keeps them. The proje
 ## What you need
 
 - A computer on the same Wi-Fi network as the screen.
-- The project files from [step 3](s3-load-software.md). With way B, download them now: [project files](https://github.com/dviviantoro/rec-device-lite/archive/refs/heads/main.zip).
+- The project files from [step 3](s3-load-software.md). With way B, download them now: [project files](https://github.com/dviviantoro/rec-device-lite/archive/refs/heads/main.zip). Unzip the download: you get the folder `rec-device-lite-main`.
 - **Node.js** version 20 or newer, a free program that runs the server.
 
 ## Do this
+
+### Open a terminal in the project folder
+
+A **terminal** is a window where you type commands and press Enter. The project folder is `rec-device-lite-main`, the folder you unzipped.
+
+| Computer | How to open a terminal in that folder |
+|---|---|
+| Windows | open the folder in File Explorer, click the address bar, type `cmd` and press Enter |
+| macOS | open the Terminal app, type `cd`, a space, drag the folder onto the window and press Enter |
+| Linux | open the folder in the file manager, right-click an empty space and choose **Open in Terminal** |
+| Visual Studio Code on macOS or Linux | with the folder open, choose **Terminal**, then **New Terminal** in the menu |
 
 ### Install Node.js
 
@@ -74,6 +85,14 @@ Press Ctrl+C to stop it.
 | `REC_KEYS` | `demo-key` | accepted device keys, separated by commas, so each device can have its own |
 | `DATA_DIR` | `server/data` | the folder for `readings.ndjson`, where readings are saved |
 | `HTTPS=1` | off | serve HTTPS with a certificate you made yourself. For the pairing page only |
+
+To use a setting, put it before the command. On macOS or Linux:
+
+```bash
+PORT=9000 npm start
+```
+
+In the Windows command window (`cmd`, not PowerShell), type `set PORT=9000`, press Enter, then type `npm start`. The other settings work the same way.
 
 Readings are also saved in `server/data/readings.ndjson` and loaded again at the next start.
 

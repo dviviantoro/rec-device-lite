@@ -50,6 +50,8 @@ const LABELS = [
   ['use-daily.md', 'Device info', 'src/i18n.cpp'],
   ['use-offline.md', 'Device info', 'src/i18n.cpp'],
   ['use-problems.md', 'Meter not responding', 'src/i18n.cpp'],
+  ['s3-load-software.md', 'Continue offline', 'src/i18n.cpp'],
+  ['s3-load-software.md', 'ID', 'src/ui/ui.cpp'],
 ];
 
 // [chapter, name in the code that the reader is told to change, source file]
@@ -131,3 +133,99 @@ test('the Indonesian word list explains the words used in the Indonesian steps',
   const words = read('id/ref-words.md');
   assert.deepEqual(ID_WORDS.filter((w) => !words.includes(`| **${w}`)), []);
 });
+
+// ------------------------------------------------------------------------- what a first builder must not miss
+// [chapter, English phrase, Indonesian phrase]
+const MUST_SAY = [
+  ['s1-parts.md', 'ask a qualified electrician', 'teknisi listrik yang berkompeten'],
+  ['s1-parts.md', '**P1** and **P3**', '**P1** dan **P3**'],
+  ['s1-parts.md', 'phone charger', 'engisi daya ponsel'],
+  ['s2-order-board.md', '24 V from a power supply', '24 V dari catu daya'],
+  ['s3-load-software.md', 'Neither way has been tried on a real board', 'Kedua cara ini belum pernah dicoba pada papan asli'],
+  ['s3-load-software.md', 'Step 7 replaces the pretend meter', 'Langkah 7 mengganti meter tiruan'],
+  ['s3-load-software.md', 'only happens when this box is ticked', 'hanya terjadi kalau kotak itu dicentang'],
+  ['s3-load-software.md', 'settings stay unless you erase', 'tetap ada kecuali papan dihapus'],
+  ['s3-load-software.md', 'switch the board off and on', 'matikan lalu nyalakan lagi papannya'],
+  ['s4-server.md', 'Open a terminal in the project folder', 'Buka terminal di folder proyek'],
+  ['s4-server.md', 'Unzip the download', 'Ekstrak unduhan'],
+  ['s4-server.md', '`set PORT=9000`', '`set PORT=9000`'],
+  ['s4-server.md', 'PORT=9000 npm start', 'PORT=9000 npm start'],
+  ['s5-pair.md', 'paste the text the QR code contains', 'tempel teks isi kode QR'],
+  ['s5-pair.md', 'You choose your real meter in', 'Anda memilih meter asli Anda di'],
+  ['s5-pair.md', 'hello received, no readings yet', 'hello received, no readings yet'],
+  ['s5-pair.md', 'saved by itself', 'menyimpan sendiri'],
+  ['s5-pair.md', 'macOS or Linux only', 'Hanya macOS atau Linux'],
+  ['s7-connect-meter.md', 'ask a qualified electrician', 'teknisi listrik yang berkompeten'],
+  ['s7-connect-meter.md', 'Switch the panel off before you open it', 'Matikan panel sebelum membukanya'],
+  ['s7-connect-meter.md', '`pio run -t upload`', '`pio run -t upload`'],
+  ['s7-connect-meter.md', 'Unplug the USB cable from the screen', 'Cabut kabel USB dari layar'],
+  ['s7-connect-meter.md', 'about 5 V', 'sekitar 5 V'],
+  ['s7-connect-meter.md', 'still has the pretend-meter software', 'masih memakai perangkat lunak meter tiruan'],
+  ['s7-connect-meter.md', 'load the real software again', 'pasang lagi perangkat lunak meter asli'],
+  ['s8-mount.md', 'Put the PZEM and its mains terminals in an insulated box', 'Masukkan PZEM dan terminal listrik PLN-nya ke dalam kotak berisolasi'],
+  ['use-daily.md', 'take the 5 V wire out of J2', 'lepas kabel 5 V dari J2'],
+  ['use-daily.md', 'keeps the PIN', 'tidak menghapus PIN'],
+  ['use-problems.md', 'take the 5 V wire out of J2', 'lepas kabel 5 V dari J2'],
+  ['use-problems.md', 'load the real software again', 'pasang lagi perangkat lunak meter asli'],
+  ['how-pairing.md', 'joins by itself', 'masuk sendiri'],
+  ['ref-words.md', 'save the settings now', 'simpan pengaturan sekarang'],
+  ['ref-meters.md', 'believable, wrong numbers', 'angka salah yang terlihat masuk akal'],
+  ['ref-not-tested.md', 'believable, wrong numbers', 'angka salah yang terlihat masuk akal'],
+  ['ref-not-tested.md', 'show as a meter fault', 'muncul sebagai gangguan meter'],
+  ['ref-meters.md', 'and then shows **Meter not responding**', 'lalu menampilkan **Meter tidak merespons**'],
+  ['s7-connect-meter.md', 'lights stay dark', 'tetap padam'],
+  ['s4-server.md', 'Visual Studio Code on macOS or Linux', 'Visual Studio Code di macOS atau Linux'],
+  ['s4-server.md', 'not PowerShell', 'bukan PowerShell'],
+];
+for (const [file, english, indonesian] of MUST_SAY) {
+  test(`${file} says "${english}"`, () => assert.ok(read(file).includes(english), `missing in ${file}`));
+  test(`id/${file} says "${indonesian}"`, () => assert.ok(read(`id/${file}`).includes(indonesian), `missing in id/${file}`));
+}
+
+// A sentence the device or the page shows is text on a screen, not a code word.
+for (const [file, english] of [['s5-pair.md', 'Network not found'], ['s5-pair.md', 'Wrong password, or the network is out of range']]) {
+  test(`${file} quotes "${english}" as a screen message`, () => {
+    assert.ok(read(file).includes(english), `missing in ${file}`);
+    assert.ok(!read(file).includes(`\`${english}\``), `shown as a code word in ${file}`);
+  });
+  test(`id/${file} quotes "${english}" the way the screen shows it`, () => {
+    const shown = onScreen(english);
+    assert.ok(shown && read(`id/${file}`).includes(shown), `id/${file} does not show ${shown}`);
+    assert.ok(!read(`id/${file}`).includes(`\`${shown}\``), `shown as a code word in id/${file}`);
+  });
+}
+
+// Every name the reader is told to press or open must exist: in this project's code, or in the other program named here.
+const EXTERNAL = new Set([
+  'Extensions', 'File', 'Open Folder', 'Terminal', 'New Terminal', 'Open in Terminal', // Visual Studio Code and file managers
+  'Install REC energy monitor', 'Erase device', 'Next', 'Install', // the installer window of ESP Web Tools
+]);
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+const repo = path.join(root, '..', '..');
+const STRINGS = new Set([...walk(path.join(repo, 'app', 'src')), path.join(repo, 'src', 'i18n.cpp'), path.join(repo, 'src', 'ui', 'ui.cpp')]
+  .flatMap((file) => [...fs.readFileSync(file, 'utf8').matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)])
+  .map((m) => (m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, '').trim()));
+const VERBS = { '': 'Tap|Press|Click|Open|Choose|Under|Tick|Toggle', 'id/': 'Ketuk|Tekan|Klik|Buka|Pilih|Pada|Centang' };
+const AND_THEN = /^(?:\s*\([^)]*\))?\s*(?:,\s*(?:then|lalu)?|then|lalu|and|dan|or|atau)\s*\*\*([^*]+)\*\*/i;
+const pressed = (text, lang) => [...text.matchAll(new RegExp(`\\b(?:${VERBS[lang]})\\s+(?:the\\s+)?\\*\\*([^*]+)\\*\\*`, 'gi'))].flatMap((m) => {
+  const names = [m[1]];
+  let rest = text.slice(m.index + m[0].length);
+  for (let more = rest.match(AND_THEN); more; more = rest.match(AND_THEN)) { names.push(more[1]); rest = rest.slice(more[0].length); }
+  return names;
+});
+
+test('the check for button names sees every name in a chain', () => {
+  assert.deepEqual(pressed('Tap **Send it now**, then **Go** (run it) or **Stop**. The **Live** screen.', ''), ['Send it now', 'Go', 'Stop']);
+  assert.deepEqual(pressed('Ketuk **Kirim**, lalu **Ulangi**.', 'id/'), ['Kirim', 'Ulangi']);
+  assert.ok(!STRINGS.has('Send it now') && !EXTERNAL.has('Send it now'));
+  assert.ok(STRINGS.has('Find my device') && STRINGS.has('Install firmware'));
+});
+
+for (const lang of ['', 'id/']) {
+  test(`${lang || 'en/'}: every button and menu name the reader presses exists`, () => {
+    const unknown = BOOK.flatMap((c) => pressed(read(lang + c.file), lang).map((name) => [c.file, name]))
+      .filter(([, name]) => !STRINGS.has(name) && !EXTERNAL.has(name));
+    assert.deepEqual(unknown, []);
+  });
+}

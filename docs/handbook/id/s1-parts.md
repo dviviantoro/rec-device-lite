@@ -4,7 +4,7 @@ Anda akan membuat layar kecil untuk dipasang di dinding. Layar ini membaca meter
 
 <img src="../../screens/id-m1-live.png" width="190" alt="Layar Langsung dengan daya, tegangan dan energi">
 
-> **Listrik PLN bisa membunuh.** Listrik PLN adalah listrik dari stopkontak atau jaringan. Kerjakan kabel listrik PLN hanya saat listrik mati. Kalau Anda tidak terlatih, minta bantuan teknisi listrik.
+> **Listrik PLN bisa membunuh.** Listrik PLN adalah listrik dari stopkontak atau jaringan. Kerjakan kabel listrik PLN hanya saat listrik mati. Kalau Anda tidak terlatih, minta bantuan teknisi listrik yang berkompeten.
 
 > Alat ini bukan alat ukur bersertifikat. Jangan gunakan angkanya untuk tagihan.
 
@@ -25,7 +25,7 @@ Layar ini bisa membaca satu meter. Ada dua cara.
 | Apa itu | meter energi yang sudah terpasang dan punya sambungan **RS-485** | modul sensor kecil dan murah bernama **PZEM-004T v3** |
 | Cocok untuk | pabrik, gedung, panel dengan meter yang baik | satu jalur listrik di rumah atau di meja kerja |
 | Papan sirkuit tambahan | ya, Anda memesannya di langkah 2 | tidak |
-| Anda memasang kabel listrik PLN | tidak: meternya sudah terpasang | ya, sensornya mengukur listrik PLN langsung |
+| Anda memasang kabel listrik PLN | tidak: meternya sudah terpasang. Terminal datanya bisa berada di dalam panel yang bertegangan: lihat [langkah 7](s7-connect-meter.md) | ya, sensornya mengukur listrik PLN langsung |
 | Langkah yang diikuti | kedelapan langkah | lewati langkah 2 dan 6 |
 
 **RS-485** adalah sepasang kabel yang dipakai alat industri untuk berkomunikasi. Lewat kabel itu meter memakai bahasa **Modbus RTU**: layar bertanya, meter menjawab dengan angka.
@@ -54,11 +54,14 @@ Cari di menu atau buku manual meter. Anda memerlukannya di langkah 5.
 | Ponsel Android dengan Chrome | A dan B | untuk mengatur layar. iPhone tidak bisa |
 | Jaringan Wi-Fi 2.4 GHz | A dan B | layar tidak bisa masuk ke jaringan 5 GHz |
 | [Papan antarmuka](s2-order-board.md) | A | Anda memesannya di langkah 2 |
-| Catu daya 24 V DC | A | **DC** berarti arus searah, seperti baterai. Papan menerima 9 sampai 36 V DC |
+| Catu daya 24 V DC | A | **DC** berarti arus searah, seperti baterai. Papan menerima 9 sampai 36 V DC. Adaptor colok membuat Anda tidak perlu memasang kabel listrik PLN |
 | Kabel twisted pair (berpilin) | A | untuk dua kabel meter `A` dan `B`. Kabel jaringan bisa dipakai |
 | Empat kabel pendek | A | dari papan antarmuka ke layar |
 | **PZEM-004T v3** | B | dengan trafo arusnya (cincin yang dilewati kabel fasa) |
 | Dua resistor, 10 k dan 20 k | B | atau **level shifter** jadi. Gunanya menurunkan sinyal 5 V menjadi 3.3 V |
+| Terminal block (terminal sambung), atau solder | B | untuk menyambung kedua resistor dan kabelnya |
+| Pengisi daya ponsel dengan keluaran USB | B | memberi daya layar, lalu layar memberi daya PZEM |
+| Kabel dengan colokan kecil 4 pin untuk konektor **P1** dan **P3** di layar | A dan B | periksa colokan apa yang dipakai papan Anda, dan apakah kabelnya sudah disertakan |
 
 Sebagai ganti papan antarmuka, Anda bisa memakai modul RS-485 jadi. Pilih yang **terisolasi** (tidak ada kabel langsung antara sisi meter dan sisi layar), **auto-direction** (tidak perlu pin kendali tambahan) dan memakai logika **3.3 V**.
 
@@ -84,7 +87,7 @@ Pengkabelan meter yang menyentuh listrik PLN perlu alat berisolasi dan kotak pel
 |---|---|
 | Meter Anda tidak ada di daftar | Pakai jalur B, atau [tambahkan meter Anda](how-add-meter.md) kalau Anda bisa memprogram dan punya tabel register resminya |
 | Anda tidak punya ponsel Android | Komputer dengan Bluetooth dan Chrome atau Edge juga bisa mengatur layar |
-| Anda ragu soal kabel listrik PLN | Jangan kerjakan. Minta bantuan teknisi listrik |
+| Anda ragu soal kabel listrik PLN | Jangan kerjakan. Minta bantuan teknisi listrik yang berkompeten |
 
 ## Selanjutnya
 

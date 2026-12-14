@@ -25,6 +25,8 @@ On the phone, open <https://dviviantoro.github.io/rec-device-lite/> in Chrome.
 3. Tap **Find my device**.
 4. Pick `REC-XXXX` in the list. `XXXX` is the name shown on your screen.
 
+Instead of typing the code, you can paste the text the QR code contains into the same box.
+
 > The screen says "Open the app, tap Add device, scan this code". The web page has no "Add device" button. Type the code and tap **Find my device** instead.
 
 <img src="../screens/app-1-connect.png" width="200" alt="The connect screen of the pairing page">
@@ -60,7 +62,7 @@ Under **Admin PIN, limits and time zone** you can also set:
 1. Pick your meter from the list. The list comes from the screen itself.
 2. Set the Modbus address, baud rate and serial format to match your meter.
 
-With the pretend meter, pick any entry: the numbers are made up.
+With the pretend meter, pick any entry: the numbers are made up. You choose your real meter in [step 7](s7-connect-meter.md).
 
 <img src="../screens/app-3-meter.png" width="200" alt="The meter screen of the pairing page">
 
@@ -70,7 +72,7 @@ With the pretend meter, pick any entry: the numbers are made up.
 2. Wait while the page ticks each stage: Wi-Fi, address, server, key. The screen shows **You're connected**.
 3. Tap **Save and finish** on the page.
 
-The screen saves the settings, turns Bluetooth off and restarts.
+The screen saves the settings, turns Bluetooth off and restarts. If you wait more than about 10 seconds, it does this by itself.
 
 <img src="../screens/app-4-online.png" width="200" alt="All stages ticked">
 
@@ -90,7 +92,7 @@ Bluetooth in a web page works only on a secure page (`https://`, or `http://loca
 |---|---|---|
 | The page on your computer | your computer has Bluetooth | build the page and start the server (commands below), open <http://localhost:8787/app/> |
 | Android phone by USB cable | phone and computer together | turn on USB debugging, run `adb reverse tcp:8787 tcp:8787`, open <http://localhost:8787/app/> in Chrome on the phone |
-| Phone over Wi-Fi with HTTPS | no cable. Not tried on a phone | run `npm run cert` and `HTTPS=1 npm start` in `server`, open `https://<computer-ip>:8787/app/`, accept the warning |
+| Phone over Wi-Fi with HTTPS | no cable. macOS or Linux only. Not tried on a phone | run `npm run cert` and `HTTPS=1 npm start` in `server`, open `https://<computer-ip>:8787/app/`, accept the warning |
 | Chrome setting | a short test on a trusted network | set `chrome://flags/#unsafely-treat-insecure-origin-as-secure` to the server's address. It lowers the browser's protection: undo it afterwards |
 
 To build the page on your computer and start the server:
@@ -112,8 +114,10 @@ On the first page, open **No device at hand? Try a simulated one** and use the c
 ## You should see
 
 - The page says **The device is set up**.
-- The screen restarts and shows the **Live** screen with numbers.
+- The screen restarts and shows the **Live** screen. With the pretend meter it shows numbers.
 - The dashboard on the computer shows a card for your device, marked online.
+
+With way B and no meter connected yet, the screen shows **Meter not responding** instead. The dashboard card says "hello received, no readings yet" and turns quiet after half a minute. That is expected until [step 7](s7-connect-meter.md).
 
 <img src="../screens/en-m1-live.png" width="200" alt="The Live screen">
 
@@ -122,10 +126,10 @@ On the first page, open **No device at hand? Try a simulated one** and use the c
 | You see | What it means | What to do |
 |---|---|---|
 | The page says the pairing code is wrong | the code changes every 5 minutes and at every restart | read the new code on the screen |
-| **Couldn't join Wi-Fi** | wrong password, network too far, or a 5 GHz network. The reason may say `Wrong password, or the network is out of range` or `Network not found` | tap **Change Wi-Fi settings** and correct it |
+| **Couldn't join Wi-Fi** | wrong password, network too far, or a 5 GHz network. The reason may say "Wrong password, or the network is out of range" or "Network not found" | tap **Change Wi-Fi settings** and correct it |
 | **The server said no** | the server refused the key, or did not answer | check the key (`demo-key` for the test server), the address, that the server runs, that both are on the same network, and the firewall |
 | Chrome's list shows no device | the screen is not in pairing mode, or Bluetooth or Location is off on the phone | check that the QR code is on the screen, and allow Chrome to find nearby devices |
-| "connection lost" | the Bluetooth link dropped | start again from "Connect to the screen" |
+| "connection lost" | the Bluetooth link dropped. After the last stage was ticked, it can mean that the screen has already saved by itself and restarted | if the screen shows **Live**, you are done. If not, start again from "Connect to the screen" |
 
 <table><tr>
 <td><img src="../screens/en-p5-wifi-fail.png" width="150" alt="Screen: could not join Wi-Fi"><br>Couldn't join Wi-Fi</td>
