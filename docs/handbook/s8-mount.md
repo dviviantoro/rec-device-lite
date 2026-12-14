@@ -1,0 +1,52 @@
+# Step 8: Mount it and do a final check
+
+> No box has been designed for this project. These are rules for choosing and wiring one.
+
+## What you need
+
+- A box big enough for the screen board and the interface board, with an opening for the screen.
+- Four M3 screws and four spacers for the interface board.
+- A screwdriver.
+
+The interface board measures 96 x 64 mm. Its four holes are 4 mm in from each corner. The [3D model](../../hardware/rec-modbus/rec-modbus.step) helps you check the fit before you buy a box.
+
+## Do this
+
+### Put it in the box
+
+1. Switch everything off.
+2. Fix the interface board with the four screws. Use spacers, so that nothing on the underside touches metal.
+3. Fix the screen board so the screen can be seen and touched.
+4. Keep mains wires away from the low-voltage wires.
+5. Hold each cable where it enters the box, so it cannot be pulled out of a screw terminal.
+6. Tighten every screw terminal, then pull gently on each wire.
+
+### Final check
+
+Switch on and go through this list:
+
+1. The light on the screen board is green.
+2. The **Live** screen shows the **Server** mark as good.
+3. The server dashboard shows the device as online, with a reading a few seconds old.
+4. **Settings**, then **Device info**, shows 0 readings waiting.
+5. Voltage, current, power and energy agree with the meter.
+6. Stop the server for a few minutes. The light turns amber and the waiting count rises.
+7. Start the server again. The light turns green and the count falls back to 0.
+
+See [When the network is down](use-offline.md) for what happens in points 6 and 7.
+
+## You should see
+
+- All seven points pass.
+
+## If you don't
+
+| Problem | Where to look |
+|---|---|
+| The screen or light stays off | the 5 V and GND wires, and the 24 V supply |
+| Server or dashboard problems | [Fix problems](use-problems.md#wi-fi-and-server) |
+| Meter problems | [Step 7](s7-connect-meter.md#if-you-dont) |
+
+## Next
+
+You have built it. Read [Daily use](use-daily.md) to look after it.
