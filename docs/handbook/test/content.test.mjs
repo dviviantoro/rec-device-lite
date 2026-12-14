@@ -25,6 +25,9 @@ const SAFETY = [
   ['s7-connect-meter.md', "Do not open or touch the meter's mains terminals."],
   ['s7-connect-meter.md', 'Mains electricity can kill.'],
   ['how-add-meter.md', 'Only add a meter whose official register table you have read.'],
+  ['ref-not-tested.md', 'Nothing in this project has run on real hardware yet.'],
+  ['ref-server-api.md', 'Answer `2xx` only when the readings are safely stored.'],
+  ['ref-meters.md', 'None has run on a real meter.'],
 ];
 
 // [chapter, name shown in bold, source file that must contain the same name]
@@ -71,3 +74,12 @@ for (const file of STEPS) {
 for (const [file, sentence] of SAFETY) {
   test(`${file} says "${sentence}"`, () => assert.ok(read(file).includes(sentence), `missing in ${file}`));
 }
+
+// Technical words used in the build steps: each must be explained in the word list.
+const WORDS = ['Baud rate', 'BOM', 'CPL', 'Dashboard', 'DC', 'Device key', 'Firewall', 'Firmware', 'Flashing', 'Gerber', 'Isolated',
+  'Level shifter', 'Mains', 'Modbus RTU', 'Node.js', 'Pairing', 'PCB', 'PlatformIO', 'RS-485', 'Serial log', 'Server',
+  'Termination', 'Test point', 'Voltage divider'];
+test('the word list explains the words used in the steps', () => {
+  const words = read('ref-words.md');
+  assert.deepEqual(WORDS.filter((w) => !words.includes(`| **${w}`)), []);
+});
