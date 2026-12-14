@@ -8,7 +8,7 @@ export const LANGS = [
     t: { name: 'English', brand: 'REC handbook', app: 'Pairing app and flasher', toc: 'On this page', anchor: 'link to this section', chapters: 'Chapters' },
   },
   {
-    code: 'id', dir: 'id', ready: false,
+    code: 'id', dir: 'id', ready: true,
     t: { name: 'Bahasa Indonesia', brand: 'Buku panduan REC', app: 'App pairing dan flasher', toc: 'Di halaman ini', anchor: 'tautan ke bagian ini', chapters: 'Daftar bab' },
   },
 ];

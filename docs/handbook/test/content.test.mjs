@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
+import { BOOK } from '../book.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -87,7 +88,7 @@ test('the word list explains the words used in the steps', () => {
 });
 
 // ---------------------------------------------------------------------------------------------- Indonesian
-const TRANSLATED = ['index.md', ...STEPS];
+const TRANSLATED = BOOK.map((c) => c.file);
 const ID_STEP_HEADINGS = ['Yang Anda perlukan', 'Lakukan ini', 'Yang akan Anda lihat', 'Kalau tidak sesuai', 'Selanjutnya'];
 // The Indonesian form of each safety sentence.
 const ID_SENTENCES = {
@@ -122,3 +123,11 @@ for (const [file, label, source] of LABELS.filter(([file]) => TRANSLATED.include
 for (const [file, name] of CODE_NAMES.filter(([file]) => TRANSLATED.includes(file))) {
   test(`id/${file} names \`${name}\``, () => assert.ok(read(`id/${file}`).includes(`\`${name}\``)));
 }
+
+const ID_WORDS = ['Baud rate', 'BOM', 'CPL', 'Dasbor', 'DC', 'Firewall', 'Firmware', 'Flashing', 'Gerber', 'Kunci perangkat',
+  'Level shifter', 'Listrik PLN', 'Log serial', 'Modbus RTU', 'Node.js', 'Pairing', 'PCB', 'Pembagi tegangan', 'PlatformIO', 'RS-485',
+  'Server', 'Terisolasi', 'Terminasi', 'Test point'];
+test('the Indonesian word list explains the words used in the Indonesian steps', () => {
+  const words = read('id/ref-words.md');
+  assert.deepEqual(ID_WORDS.filter((w) => !words.includes(`| **${w}`)), []);
+});
