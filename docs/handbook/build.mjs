@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import { BOOK, DRAFT, LANGS } from './book.mjs';
-import { load, checkLinks, isExternal, plain, slugger, toPosix } from './check.mjs';
+import { load, checkLinks, checkMissing, checkParity, isExternal, plain, slugger, toPosix } from './check.mjs';
 
 const REPO = 'https://github.com/dviviantoro/rec-device-lite/blob/main/';
 
@@ -112,12 +112,8 @@ img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}im
 export function buildSite(outDir, { root, repoRoot, book, langs }) {
   const ready = langs.filter((l) => l.ready);
   const docs = load(root, book, ready);
-  for (const l of ready) {
-    for (const c of book) {
-      const file = toPosix(path.join(l.dir, c.file));
-      if (!docs.has(file)) throw new Error(`chapter listed in book.mjs but missing: ${file}`);
-    }
-  }
+  const missing = checkMissing(docs, book, ready);
+  if (missing.length) throw new Error(missing.join('\n'));
   fs.rmSync(outDir, { recursive: true, force: true });
   const assets = new Set();
   for (const d of docs.values()) {
@@ -137,8 +133,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const root = path.dirname(fileURLToPath(import.meta.url));
   const arg = process.argv[2] ?? 'dist';
   const docs = load(root, [...BOOK, ...DRAFT], LANGS);
-  const problems = checkLinks(docs, root, DRAFT.map((c) => c.file));
-  for (const c of BOOK) if (!docs.has(c.file)) problems.push(`chapter listed in book.mjs but missing: ${c.file}`);
+  const problems = [...checkLinks(docs, root, DRAFT.map((c) => c.file)), ...checkParity(docs, root), ...checkMissing(docs, BOOK, LANGS)];
   if (problems.length) { console.error(problems.join('\n')); console.error(`\n${problems.length} problem(s)`); process.exit(1); }
   console.log(`${docs.size} chapters, all links and anchors resolve`);
   if (arg !== '--check') {

@@ -82,3 +82,89 @@ export function checkLinks(docs, root, planned = []) {
   }
   return problems;
 }
+
+/** Every chapter of `entries` must exist in every ready language. */
+export function checkMissing(docs, entries, langs) {
+  const problems = [];
+  for (const lang of langs.filter((l) => l.ready)) {
+    for (const c of entries) {
+      const file = toPosix(path.join(lang.dir, c.file));
+      if (!docs.has(file)) problems.push(lang.dir ? `${file}: missing translation` : `${file}: listed in book.mjs but missing`);
+    }
+  }
+  return problems;
+}
+
+const unprefixed = (src) => path.posix.basename(src).replace(/^(en|id)-/, '');
+
+/** What must be the same in a chapter and its translation. */
+function facts(doc) {
+  const commands = [], output = [], words = new Set(), addresses = new Set(), links = [];
+  let warnings = 0, rows = 0;
+  walk(doc.tokens, (t) => {
+    if (t.type === 'code' && t.lang === 'bash') {
+      for (const line of t.text.split('\n')) {
+        const command = line.replace(/(^|\s+)#.*$/, '').trim();
+        if (command) commands.push(command);
+      }
+    }
+    if (t.type === 'code' && t.lang === 'output') output.push(t.text.trim());
+    if (t.type === 'codespan') words.add(t.text);
+    if (t.type === 'blockquote') warnings++;
+    if (t.type === 'table') rows += t.rows.length;
+    if (t.type === 'link') { links.push(t.href); if (isExternal(t.href)) addresses.add(t.href); }
+  });
+  // Numbers in what the reader sees: link targets and HTML tags are left out.
+  const seen = doc.md.replace(/\]\([^)]*\)/g, ']').replace(/<[^>]+>/g, ' ');
+  return {
+    links,
+    headings: doc.headings.map((h) => h.depth).join(' '),
+    commands: commands.join('\n'),
+    output: output.join('\n'),
+    words,
+    numbers: new Set(seen.match(/\d+(\.\d+)?/g) ?? []),
+    addresses,
+    warnings,
+    rows,
+    pictures: imageRefs(doc).map(unprefixed).sort().join(' '),
+  };
+}
+
+function setDifference(en, other) {
+  const missing = [...en].filter((x) => !other.has(x));
+  const extra = [...other].filter((x) => !en.has(x));
+  return missing.length || extra.length ? `missing: ${missing.join(', ') || '-'}; extra: ${extra.join(', ') || '-'}` : '';
+}
+
+/** Differences between each translated chapter and its English original. */
+export function checkParity(docs, root) {
+  const problems = [];
+  const screens = path.join(root, '..', 'screens');
+  for (const d of docs.values()) {
+    if (d.lang === 'en') continue;
+    const original = docs.get(path.posix.basename(d.file));
+    if (!original) continue;
+    const en = facts(original), own = facts(d);
+    const report = (what) => problems.push(`${d.file}: ${what}`);
+    for (const [key, name] of [['headings', 'headings'], ['commands', 'commands'], ['output', 'output blocks'], ['pictures', 'pictures']]) {
+      if (en[key] !== own[key]) report(`${name} differ from English`);
+    }
+    for (const [key, name] of [['words', 'code words'], ['numbers', 'numbers'], ['addresses', 'web addresses']]) {
+      const diff = setDifference(en[key], own[key]);
+      if (diff) report(`${name} differ from English (${diff})`);
+    }
+    if (en.warnings !== own.warnings) report(`warnings differ: ${en.warnings} in English, ${own.warnings} here`);
+    if (en.rows !== own.rows) report(`table rows differ: ${en.rows} in English, ${own.rows} here`);
+    for (const src of imageRefs(d)) {
+      const name = path.posix.basename(src);
+      if (name.startsWith('en-') && fs.existsSync(path.join(screens, `id-${name.slice(3)}`))) report(`use the Indonesian picture id-${name.slice(3)}, not ${name}`);
+    }
+    for (const href of own.links) {
+      const rel = isExternal(href) ? '' : href.split('#')[0];
+      if (!rel.endsWith('.md')) continue;
+      const target = path.resolve(root, path.dirname(d.file), decodeURI(rel));
+      if (path.dirname(target) === path.resolve(root)) report(`links to an English chapter "${href}"`);
+    }
+  }
+  return problems;
+}
