@@ -16,7 +16,7 @@
 
 ### Open the pairing page
 
-On the phone, open <https://dviviantoro.github.io/rec-device-lite/> in Chrome.
+On the phone, open <https://dviviantoro.github.io/rec-device-lite/pair/> in Chrome.
 
 ### Connect to the screen
 

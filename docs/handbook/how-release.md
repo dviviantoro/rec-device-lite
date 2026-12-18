@@ -8,18 +8,19 @@ GitHub Pages serves one site from the `main` branch:
 
 | Address | Content |
 |---|---|
-| `/rec-device-lite/` | the pairing page and firmware loader (`app/`) |
-| `/rec-device-lite/firmware/` | the four flash files and `manifest.json` |
+| `/rec-device-lite/` | the home page (`site/`); `/rec-device-lite/id/` is the Indonesian one |
+| `/rec-device-lite/pair/` | the pairing page and firmware loader (`app/`) |
+| `/rec-device-lite/pair/firmware/` | the four flash files and `manifest.json` |
 | `/rec-device-lite/handbook/` | this handbook |
 | `/rec-device-lite/handbook/assets/` | the pictures the handbook uses |
 
 The workflow `.github/workflows/pages.yml` has three jobs:
 
 1. **firmware**: installs PlatformIO, runs `make -C tools test`, builds the standard firmware, and collects the flash files and the list of them.
-2. **build**: downloads those files, builds and tests the pairing page, and tests and builds the handbook.
+2. **build**: downloads those files, builds and tests the pairing page, tests the handbook, then assembles the home page, the pairing page and the handbook into one site and checks every link.
 3. **deploy**: publishes the result.
 
-It runs on a push to `main` that changes `app/`, `src/`, `data/`, `docs/`, the board pictures, `platformio.ini` or the workflow itself. You can also start it by hand from the **Actions** tab.
+It runs on a push to `main` that changes `app/`, `src/`, `data/`, `docs/`, `site/`, the board pictures, `platformio.ini` or the workflow itself. You can also start it by hand from the **Actions** tab.
 
 One-time setting on GitHub: **Settings**, **Pages**, **Source = GitHub Actions**.
 
@@ -43,10 +44,11 @@ Only the **standard** kind (`http://` allowed). That lets the page load a device
 
 ```bash
 npm --prefix app ci && npm --prefix app run build
-npm --prefix docs/handbook ci && npm --prefix docs/handbook run build -- ../../app/dist/handbook
+npm --prefix docs/handbook ci
+node site/build.mjs app/dist site-out
 ```
 
-Open `app/dist/index.html` through any simple web server (`npx serve app/dist`). The handbook is built into `app/dist/handbook/`, with its pictures in `app/dist/handbook/assets/`.
+Open `site-out` through any simple web server (`npx serve site-out`). The home page is at the top, the pairing page in `site-out/pair/`, the handbook in `site-out/handbook/` with its pictures in `site-out/handbook/assets/`. The build stops with a list if any link on any page points at nothing.
 
 ## Good to know
 

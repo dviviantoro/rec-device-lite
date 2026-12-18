@@ -49,7 +49,7 @@ Ini disebut **log serial**. Kecepatannya 115200 baud. Tekan Ctrl+C untuk berhent
 
 ### Cara B: dari halaman web
 
-1. Di komputer, buka <https://dviviantoro.github.io/rec-device-lite/> dengan Chrome atau Edge.
+1. Di komputer, buka <https://dviviantoro.github.io/rec-device-lite/pair/> dengan Chrome atau Edge.
 2. Buka **Fresh ESP32? Install the firmware from this page** (pasang firmware dari halaman ini).
 3. Sambungkan papan dengan kabel USB.
 4. Tekan **Install firmware** (pasang firmware) dan pilih port serial papan pada daftar.

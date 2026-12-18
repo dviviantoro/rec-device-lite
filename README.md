@@ -2,7 +2,7 @@
 
 A wall-mounted energy monitor. A **PZEM-004T v3** meter feeds an **ESP32-3248S035** (3.5" 320x480 touch display). The device shows live readings and pushes them to a server over Wi-Fi.
 
-**Handbook:** build it step by step, from buying parts to a mounted meter, at <https://dviviantoro.github.io/rec-device-lite/handbook/> (source in [docs/handbook](docs/handbook/index.md)).
+**Website:** <https://dviviantoro.github.io/rec-device-lite/> is the home page. The step-by-step handbook, from buying parts to a mounted meter, is at <https://dviviantoro.github.io/rec-device-lite/handbook/> (source in [docs/handbook](docs/handbook/index.md)), and the pairing tool is at <https://dviviantoro.github.io/rec-device-lite/pair/>.
 
 Wi-Fi, the server address and the device key are **not typed on the device**. A web page on a phone (Chrome, Web Bluetooth) pairs with the ESP32 over Bluetooth LE and sends them, the way a Bardi smart-home device is set up.
 

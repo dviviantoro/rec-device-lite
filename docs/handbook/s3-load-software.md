@@ -49,7 +49,7 @@ This is the **serial log**. It runs at 115200 baud. Press Ctrl+C to stop it.
 
 ### Way B: from the web page
 
-1. On the computer, open <https://dviviantoro.github.io/rec-device-lite/> in Chrome or Edge.
+1. On the computer, open <https://dviviantoro.github.io/rec-device-lite/pair/> in Chrome or Edge.
 2. Open **Fresh ESP32? Install the firmware from this page**.
 3. Connect the board with the USB cable.
 4. Press **Install firmware** and pick the board's serial port in the list.

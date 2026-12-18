@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
+import { header as siteHeader } from '../../site/shell.mjs';
 import { BOOK, DRAFT, LANGS } from './book.mjs';
 import { load, checkLinks, checkMissing, checkParity, isExternal, plain, slugger, toPosix, unwritten } from './check.mjs';
 
@@ -47,6 +48,11 @@ function render(d, docs, { root, repoRoot, book, langs, assets }) {
   r.image = function ({ href, title, text }) {
     return `<img src="${esc(href)}" alt="${esc(text)}"${title ? ` title="${esc(title)}"` : ''} loading="lazy">`;
   };
+  // A box that starts with a mains or power warning is a danger box; every other quote is a plain note.
+  r.blockquote = function ({ tokens }) {
+    const danger = /can kill|membunuh|never power the display|jangan pernah memberi daya/i.test(plain(tokens));
+    return `<blockquote class="callout${danger ? ' danger' : ''}">${this.parser.parse(tokens)}</blockquote>\n`;
+  };
   r.table = function (token) {
     const head = token.header.map((c, i) => `<th${token.align[i] ? ` style="text-align:${token.align[i]}"` : ''}>${this.parser.parseInline(c.tokens)}</th>`).join('');
     const rows = token.rows.map((row) => `<tr>${row.map((c, i) => `<td${token.align[i] ? ` style="text-align:${token.align[i]}"` : ''}>${this.parser.parseInline(c.tokens)}</td>`).join('')}</tr>`).join('\n');
@@ -83,10 +89,10 @@ function render(d, docs, { root, repoRoot, book, langs, assets }) {
 <html lang="${lang.code}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(d.title)} - ${esc(lang.t.brand)}</title><link rel="stylesheet" href="${up}handbook.css"></head>
 <body>
-<header class="top"><a class="brand" href="index.html">${esc(lang.t.brand)}</a><a class="menu" href="#chapters">${esc(lang.t.chapters)}</a>${others}<a href="${up}../">${esc(lang.t.app)}</a><a href="https://github.com/dviviantoro/rec-device-lite">GitHub</a></header>
+${siteHeader({ root: `${up}../`, lang: lang.code, current: 'handbook', extra: `<a class="menu" href="#chapters">${esc(lang.t.chapters)}</a>${others}` })}
 <div class="layout">
 <nav class="side" id="chapters" aria-label="${esc(lang.t.chapters)}">${nav}</nav>
-<main>
+<main id="main">
 <article>${body}</article>
 ${toc ? `<aside class="toc"><b>${esc(lang.t.toc)}</b>${toc}</aside>` : ''}
 <footer class="pager">${prev ? `<a href="${from(dir, outName(prev.file))}">&larr; ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a href="${from(dir, outName(next.file))}">${esc(next.title)} &rarr;</a>` : '<span></span>'}</footer>
@@ -94,27 +100,58 @@ ${toc ? `<aside class="toc"><b>${esc(lang.t.toc)}</b>${toc}</aside>` : ''}
 `;
 }
 
-const CSS = `:root{--bg:#fff;--fg:#1f2328;--mute:#59636e;--line:#d1d9e0;--acc:#0969da;--code:#f6f8fa;--warn:#9a6700;--warnbg:#fff8c5}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1419;--fg:#e6edf3;--mute:#8b98a5;--line:#2a3542;--acc:#58a6ff;--code:#161b22;--warn:#e3b341;--warnbg:#2a2200}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif}
-a{color:var(--acc)}header.top{display:flex;flex-wrap:wrap;row-gap:4px;column-gap:18px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);font-size:14px;position:sticky;top:0;background:var(--bg);z-index:2}
-header.top .brand{font-weight:700;font-size:16px;color:var(--fg);text-decoration:none;margin-right:auto}
-.layout{display:flex;max-width:1180px;margin:0 auto}.side{width:260px;flex:none;padding:18px 12px;font-size:14px;position:sticky;top:46px;align-self:flex-start;max-height:calc(100vh - 46px);overflow:auto}
-.side a{display:block;padding:4px 10px;border-radius:6px;color:var(--fg);text-decoration:none}.side a:hover{background:var(--code)}.side a.here{background:var(--code);font-weight:600;color:var(--acc)}
-.side .part{margin:14px 10px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
-main{flex:1;min-width:0;padding:18px 28px 60px}article{max-width:780px}.toc{max-width:780px;margin:22px 0;padding:12px 16px;border:1px solid var(--line);border-radius:8px;font-size:14px;display:flex;flex-direction:column;gap:2px}
-.toc b{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
-h1{font-size:30px;margin:8px 0 14px}h2{font-size:23px;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}h3{font-size:18px;margin:26px 0 8px}
-.anchor{margin-left:8px;font-weight:400;text-decoration:none;opacity:0;font-size:.8em}h2:hover .anchor,h3:hover .anchor{opacity:.6}
-code{background:var(--code);padding:1px 5px;border-radius:4px;font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace}pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow:auto;line-height:1.45}pre code{background:none;padding:0}
-.tablewrap{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;font-size:14.5px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
-blockquote{margin:14px 0;padding:8px 14px;border-left:4px solid var(--warn);background:var(--warnbg);border-radius:0 8px 8px 0}blockquote p{margin:6px 0}
-header.top .lang{font-weight:600}
-img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}.wide{display:block;overflow-x:auto}.wide img{max-width:none}
-article>table,article>table tbody{display:block}article>table tr{display:flex;flex-wrap:wrap;align-items:flex-start}article>table td{border:0;padding:4px 8px 4px 0}
-h2,h3{scroll-margin-top:64px}header.top .menu{display:none}
-.pager{display:flex;justify-content:space-between;gap:12px;max-width:780px;margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-size:15px}
-@media (max-width:820px){.layout{flex-direction:column}.side{order:2;width:auto;position:static;max-height:none;border-top:1px solid var(--line);scroll-margin-top:64px}header.top .menu{display:inline}main{padding:14px}}
+const CSS = fs.readFileSync(new URL('../../site/theme.css', import.meta.url), 'utf8') + `
+body { font-size: 16.5px; line-height: 1.7; }
+.layout { display: flex; max-width: 1280px; margin: 0 auto; }
+.side { width: 280px; flex: none; padding: 24px 14px 40px 20px; font-size: 14.5px; position: sticky; top: 56px; align-self: flex-start; max-height: calc(100vh - 56px); overflow: auto; }
+.side a { display: block; padding: 5px 12px; margin-left: -2px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; line-height: 1.4; }
+.side a:hover { color: var(--ink); }
+.side a.here { color: var(--ink); font-weight: 600; border-left-color: var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.side .part { margin: 22px 12px 6px; font-size: 13px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
+.side .part:first-child { margin-top: 0; }
+main { flex: 1; min-width: 0; padding: 28px 40px 80px; display: grid; grid-template-columns: minmax(0, 760px) 190px; column-gap: 48px; align-content: start; }
+article { grid-column: 1; min-width: 0; }
+.toc { grid-column: 2; grid-row: 1; position: sticky; top: 76px; align-self: start; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; padding-left: 14px; border-left: 1px solid var(--line); }
+.toc b { color: var(--ink); font-size: 13px; margin-bottom: 6px; }
+.toc a { color: var(--muted); text-decoration: none; padding: 2px 0; line-height: 1.4; }
+.toc a:hover { color: var(--ink); }
+.pager { grid-column: 1; }
+h1 { font-size: clamp(2rem, 4vw, 2.6rem); font-weight: 720; letter-spacing: -0.03em; margin: 4px 0 18px; }
+h2 { font-size: 1.55rem; margin: 2.4em 0 0.5em; font-weight: 680; }
+h3 { font-size: 1.15rem; margin: 1.9em 0 0.4em; font-weight: 650; }
+h2, h3 { scroll-margin-top: 76px; }
+.anchor { margin-left: 8px; font-weight: 400; text-decoration: none; opacity: 0; font-size: .8em; }
+h2:hover .anchor, h3:hover .anchor, .anchor:focus { opacity: .7; }
+article > p, article > ul, article > ol { max-width: 68ch; }
+article > p:first-of-type { font-size: 1.1rem; color: var(--muted); }
+li { margin: 0.25em 0; }
+code { background: var(--surface-2); padding: 1px 6px; border-radius: 5px; font-size: .88em; }
+pre { background: var(--surface); border: 1px solid var(--line); padding: 14px 16px; border-radius: var(--radius-sm); overflow: auto; line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: 13.5px; }
+.tablewrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+table { border-collapse: collapse; font-size: 14.5px; width: 100%; }
+th, td { padding: 9px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { background: var(--surface-2); font-weight: 650; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+img { max-width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.wide { display: block; overflow-x: auto; }
+.wide img { max-width: none; }
+article > table, article > table tbody { display: block; }
+article > table tr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 14px; }
+article > table td { border: 0; padding: 4px 0; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 56px; }
+.pager a { flex: 1; max-width: 50%; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; line-height: 1.4; }
+.pager a:last-child:not(:first-child) { text-align: right; }
+.pager a:hover { border-color: var(--accent); }
+.site-header .menu { display: none; }
+@media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } .toc { display: none; } }
+@media (max-width: 820px) {
+  .layout { flex-direction: column; }
+  .side { order: 2; width: auto; position: static; max-height: none; border-top: 1px solid var(--line); scroll-margin-top: 64px; padding: 20px 18px 40px; }
+  .site-header .menu { display: inline; font-weight: 600; }
+  main { padding: 18px 18px 40px; }
+  .pager a { max-width: none; }
+}
 `;
 
 /** Writes the published book, in every ready language, into outDir. */

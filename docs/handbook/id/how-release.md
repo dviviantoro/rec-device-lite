@@ -8,18 +8,19 @@ GitHub Pages menyajikan satu situs dari branch `main`:
 
 | Alamat | Isinya |
 |---|---|
-| `/rec-device-lite/` | halaman pairing dan pemasang firmware (`app/`) |
-| `/rec-device-lite/firmware/` | empat berkas flash dan `manifest.json` |
+| `/rec-device-lite/` | halaman beranda (`site/`); `/rec-device-lite/id/` adalah versi bahasa Indonesia |
+| `/rec-device-lite/pair/` | halaman pairing dan pemasang firmware (`app/`) |
+| `/rec-device-lite/pair/firmware/` | empat berkas flash dan `manifest.json` |
 | `/rec-device-lite/handbook/` | buku panduan ini |
 | `/rec-device-lite/handbook/assets/` | gambar yang dipakai buku panduan |
 
 Workflow `.github/workflows/pages.yml` punya tiga pekerjaan:
 
 1. **firmware**: memasang PlatformIO, menjalankan `make -C tools test`, membangun firmware standar, dan mengumpulkan berkas flash beserta daftarnya.
-2. **build**: mengunduh berkas-berkas itu, membangun dan menguji halaman pairing, serta menguji dan membangun buku panduan.
+2. **build**: mengunduh berkas-berkas itu, membangun dan menguji halaman pairing, menguji buku panduan, lalu merakit halaman beranda, halaman pairing, dan buku panduan menjadi satu situs dan memeriksa setiap tautan.
 3. **deploy**: menerbitkan hasilnya.
 
-Workflow berjalan saat ada push ke `main` yang mengubah `app/`, `src/`, `data/`, `docs/`, gambar papan, `platformio.ini` atau workflow itu sendiri. Anda juga bisa menjalankannya secara manual dari tab **Actions**.
+Workflow berjalan saat ada push ke `main` yang mengubah `app/`, `src/`, `data/`, `docs/`, `site/`, gambar papan, `platformio.ini` atau workflow itu sendiri. Anda juga bisa menjalankannya secara manual dari tab **Actions**.
 
 Pengaturan satu kali di GitHub: **Settings**, **Pages**, **Source = GitHub Actions**.
 
@@ -43,10 +44,11 @@ Hanya jenis **standar** (`http://` diizinkan). Dengan begitu halaman bisa memasa
 
 ```bash
 npm --prefix app ci && npm --prefix app run build
-npm --prefix docs/handbook ci && npm --prefix docs/handbook run build -- ../../app/dist/handbook
+npm --prefix docs/handbook ci
+node site/build.mjs app/dist site-out
 ```
 
-Buka `app/dist/index.html` lewat server web sederhana apa pun (`npx serve app/dist`). Buku panduan dibangun ke `app/dist/handbook/`, dengan gambarnya di `app/dist/handbook/assets/`.
+Buka `site-out` lewat server web sederhana apa pun (`npx serve site-out`). Halaman beranda ada di paling atas, halaman pairing di `site-out/pair/`, buku panduan di `site-out/handbook/` dengan gambarnya di `site-out/handbook/assets/`. Proses build berhenti dengan daftar kalau ada tautan di halaman mana pun yang mengarah ke tempat yang tidak ada.
 
 ## Baik untuk diketahui
 

@@ -18,7 +18,7 @@ Halaman webnya berbahasa Inggris. Arti setiap tombol ditulis dalam kurung.
 
 ### Buka halaman pairing
 
-Di ponsel, buka <https://dviviantoro.github.io/rec-device-lite/> dengan Chrome.
+Di ponsel, buka <https://dviviantoro.github.io/rec-device-lite/pair/> dengan Chrome.
 
 ### Sambungkan ke layar
 

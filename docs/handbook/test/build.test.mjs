@@ -86,3 +86,36 @@ test('the header links to the chapter list, which phones show below the chapter'
     assert.match(html(f, page), /<nav class="side" id="chapters"/);
   }
 });
+
+test('every page has the shared site top bar, one level up from the handbook', () => {
+  const f = fixture({ 'book/a.md': '# A\n', 'book/id/a.md': '# A\n' });
+  build(f, true);
+  const en = html(f, 'a.html'), id = html(f, 'id/a.html');
+  assert.match(en, /<header class="site-header">/);
+  assert.match(en, /href="\.\.\/pair\/"/);
+  assert.match(en, /href="\.\.\/handbook\/"[^>]*aria-current="page"/);
+  assert.match(id, /href="\.\.\/\.\.\/pair\/"/);
+  assert.match(id, /href="\.\.\/\.\.\/handbook\/id\/"[^>]*aria-current="page">Buku panduan/);
+  assert.match(en, /<main id="main">/);
+  assert.match(en, /<a class="lang"[^>]*hreflang="id"/);
+});
+
+test('safety boxes are marked as danger, other quotes are plain notes', () => {
+  const f = fixture({
+    'book/a.md': '# A\n\n> **Mains electricity can kill.** Switch off.\n\n> A plain note.\n',
+    'book/id/a.md': '# A\n\n> **Listrik PLN bisa membunuh.** Matikan.\n',
+  });
+  build(f, true);
+  const en = html(f, 'a.html');
+  assert.equal((en.match(/<blockquote class="callout danger">/g) ?? []).length, 1);
+  assert.equal((en.match(/<blockquote class="callout">/g) ?? []).length, 1);
+  assert.match(html(f, 'id/a.html'), /<blockquote class="callout danger">/);
+});
+
+test('the handbook style sheet carries the shared theme', () => {
+  const f = fixture({ 'book/a.md': '# A\n' });
+  build(f, false);
+  const css = fs.readFileSync(path.join(f.out, 'handbook.css'), 'utf8');
+  assert.match(css, /--accent:/);
+  assert.match(css, /prefers-color-scheme: dark/);
+});
