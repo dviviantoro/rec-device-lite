@@ -119,3 +119,36 @@ test('the handbook style sheet carries the shared theme', () => {
   assert.match(css, /--accent:/);
   assert.match(css, /prefers-color-scheme: dark/);
 });
+
+test('a localhost address is shown as code, not as a link that cannot open', () => {
+  const f = fixture({ 'book/a.md': '# A\n\nOpen <http://localhost:8787/app/> now, or [the site](https://example.org/x).\n' });
+  build(f, false);
+  const page = html(f, 'a.html');
+  assert.match(page, /<code>http:\/\/localhost:8787\/app\/<\/code>/);
+  assert.doesNotMatch(page, /href="http:\/\/localhost/);
+  assert.match(page, /href="https:\/\/example\.org\/x"/);
+});
+
+test('only the first two pictures show, the rest open from a line of text', () => {
+  const pic = (n) => `<img src="../hw/p${n}.svg" width="320" alt="Shot ${n}">`;
+  const f = fixture({
+    'book/a.md': `# A\n\n${[1, 2, 3, 4].map(pic).join('\n\n')}\n`,
+    'hw/p1.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>', 'hw/p2.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    'hw/p3.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>', 'hw/p4.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
+  });
+  build(f, false);
+  const page = html(f, 'a.html');
+  assert.equal((page.match(/<details class="shot">/g) ?? []).length, 2);
+  assert.match(page, /<details class="shot"><summary>Show picture: Shot 3<\/summary><img [^>]*alt="Shot 3"/);
+  assert.doesNotMatch(page, /<details class="shot"><summary>[^<]*Shot 1/);
+  assert.equal((page.match(/<img /g) ?? []).length, 4);
+});
+
+test('the chapter menu folds each part, and only the current part is open', () => {
+  const f = fixture({ 'book/a.md': '# A\n\n## One\n\ntext\n\n## Two\n\ntext\n', 'book/b.md': '# B\n' });
+  buildSite(f.out, { root: f.root, repoRoot: f.repoRoot, langs: langs(false), book: [{ file: 'a.md', part: { en: 'First', id: 'Satu' } }, { file: 'b.md', part: { en: 'Second', id: 'Dua' } }] });
+  const page = html(f, 'a.html');
+  assert.match(page, /<details class="part" open><summary>First<\/summary>/);
+  assert.match(page, /<details class="part"><summary>Second<\/summary>/);
+  assert.doesNotMatch(page, /class="toc"/);
+});

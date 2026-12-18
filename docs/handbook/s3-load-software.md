@@ -19,7 +19,7 @@ The software inside a device is called **firmware**. A new ESP32 board has none,
 
 The web page installs only the software for a **real** meter. Until a meter is connected, the screen shows **Meter not responding**. That is normal. You can still do steps 4 and 5.
 
-> Neither way has been tried on a real board yet. If the web page fails, use way A and note what the page said.
+Neither way has been tried on a real board yet. If the web page fails, use way A and note what the page said.
 
 ### Way A: with PlatformIO, using a pretend meter
 

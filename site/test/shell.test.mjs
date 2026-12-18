@@ -32,3 +32,18 @@ test('the theme keeps light and dark palettes and hazard callouts', () => {
   assert.match(css, /prefers-color-scheme: dark/);
   assert.match(css, /\.callout\.danger/);
 });
+
+test('the bar has a light/dark button that remembers the choice', () => {
+  const en = header({ lang: 'en', current: 'home' });
+  assert.match(en, /<button[^>]*class="theme"[^>]*aria-label="Switch between light and dark"/);
+  assert.match(en, /localStorage/);
+  assert.match(en, /data-theme/);
+  assert.match(header({ lang: 'id', current: 'home' }), /aria-label="Ganti terang atau gelap"/);
+});
+
+test('the theme has an explicit dark and light, and still follows the device when nothing is chosen', () => {
+  const css = fs.readFileSync(new URL('../theme.css', import.meta.url), 'utf8');
+  assert.match(css, /:root\[data-theme="dark"\]/);
+  assert.match(css, /:root:not\(\[data-theme\]\)/);
+  assert.match(css, /prefers-color-scheme: dark/);
+});

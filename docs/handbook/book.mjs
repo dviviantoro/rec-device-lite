@@ -5,11 +5,11 @@
 export const LANGS = [
   {
     code: 'en', dir: '', ready: true,
-    t: { name: 'English', brand: 'REC handbook', app: 'Pairing app and flasher', toc: 'On this page', anchor: 'link to this section', chapters: 'Chapters' },
+    t: { name: 'English', brand: 'REC handbook', app: 'Pairing app and flasher', shot: 'Show picture', anchor: 'link to this section', chapters: 'Chapters' },
   },
   {
     code: 'id', dir: 'id', ready: true,
-    t: { name: 'Bahasa Indonesia', brand: 'Buku panduan REC', app: 'App pairing dan flasher', toc: 'Di halaman ini', anchor: 'tautan ke bagian ini', chapters: 'Daftar bab' },
+    t: { name: 'Bahasa Indonesia', brand: 'Buku panduan REC', app: 'App pairing dan flasher', shot: 'Tampilkan gambar', anchor: 'tautan ke bagian ini', chapters: 'Daftar bab' },
   },
 ];
 

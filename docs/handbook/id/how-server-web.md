@@ -20,7 +20,7 @@ Alamat yang dijawab: `POST /v1/hello`, `POST /v1/readings`, `GET /` (dasbor), `G
 
 Data dengan `ts > 0` disimpan satu kali per (`id`, `ts`), dan pengulangannya **diterima lalu diabaikan**, sehingga alat boleh mengirim lagi dengan aman setelah menyala ulang. Data dengan `ts` 0 selalu disimpan.
 
-> Server uji bisa kehilangan data kalau berhenti di antara menjawab dan menulis ke disk. Server sungguhan harus menulis dulu baru menjawab.
+Server uji bisa kehilangan data kalau berhenti di antara menjawab dan menulis ke disk. Server sungguhan harus menulis dulu baru menjawab.
 
 ## Halaman pairing (`app/`)
 

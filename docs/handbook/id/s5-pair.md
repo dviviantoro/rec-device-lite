@@ -4,7 +4,7 @@
 
 Halaman webnya berbahasa Inggris. Arti setiap tombol ditulis dalam kurung.
 
-> Pairing antara halaman web dan papan asli belum pernah dicoba. Saat pertama kali, biarkan log serial dari langkah 3 tetap terbuka.
+Pairing antara halaman web dan papan asli belum pernah dicoba. Saat pertama kali, biarkan log serial dari langkah 3 tetap terbuka.
 
 ## Yang Anda perlukan
 
@@ -29,7 +29,7 @@ Di ponsel, buka <https://dviviantoro.github.io/rec-device-lite/pair/> dengan Chr
 
 Kalau tidak mau mengetik kodenya, tempel teks isi kode QR ke kotak yang sama.
 
-> Layar menulis "Buka app, ketuk Tambah perangkat, pindai kode ini" (dalam bahasa Inggris: "Open the app, tap Add device, scan this code"). Halaman web tidak punya tombol "Add device". Ketik kodenya lalu ketuk **Find my device**.
+Layar menulis "Buka app, ketuk Tambah perangkat, pindai kode ini" (dalam bahasa Inggris: "Open the app, tap Add device, scan this code"). Halaman web tidak punya tombol "Add device". Ketik kodenya lalu ketuk **Find my device**.
 
 <img src="../../screens/app-1-connect.png" width="200" alt="Layar sambung pada halaman pairing">
 

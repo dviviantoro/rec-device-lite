@@ -1,6 +1,6 @@
 # Langkah 8: Pasang di kotak dan periksa akhir
 
-> Belum ada desain kotak untuk proyek ini. Berikut aturan untuk memilih dan memasang kotak sendiri.
+Belum ada desain kotak untuk proyek ini. Berikut aturan untuk memilih dan memasang kotak sendiri.
 
 > **Listrik PLN bisa membunuh.** Jalur B: Masukkan PZEM dan terminal listrik PLN-nya ke dalam kotak berisolasi, dengan sekring, supaya tidak ada bagian bertegangan yang bisa tersentuh. Kerjakan hanya saat listrik mati.
 

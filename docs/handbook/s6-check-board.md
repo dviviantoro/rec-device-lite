@@ -2,8 +2,6 @@
 
 Only for path A. Do this before the board touches your screen or your meter.
 
-> This board has not been built or tested before. These checks are how you find out whether yours works.
-
 ## What you need
 
 - The new interface board.

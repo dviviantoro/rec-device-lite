@@ -35,7 +35,7 @@ Bukti untuk setiap entri ada di [catatan riset](../../power-meter-research.md). 
 
 ## Seberapa bisa dipercaya
 
-> Setiap entri disusun dari buku manual pabriknya dan diperiksa dengan uji terhadap contoh pesan dari buku manual itu sendiri. Belum satu pun dijalankan pada meter asli.
+Setiap entri disusun dari buku manual pabriknya dan diperiksa dengan uji terhadap contoh pesan dari buku manual itu sendiri. Belum satu pun dijalankan pada meter asli.
 
 Dugaan yang masih tersisa:
 

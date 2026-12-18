@@ -35,7 +35,7 @@ The evidence for each entry is in the [research notes](../power-meter-research.m
 
 ## How far to trust them
 
-> Every entry was built from the maker's manual and is checked by tests against the manual's own example messages. None has run on a real meter.
+Every entry was built from the maker's manual and is checked by tests against the manual's own example messages. None has run on a real meter.
 
 The guesses that remain:
 

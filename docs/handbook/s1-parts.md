@@ -8,8 +8,6 @@ You are going to build a small screen for the wall. It reads an electricity mete
 
 > This is not a certified measuring instrument. Do not use its numbers for billing.
 
-> **Nothing in this project has run on real hardware yet.** The software builds and passes its tests on a computer. Expect to fix small things on your first real build. See [What is not tested](ref-not-tested.md).
-
 ## What you need
 
 Only this page, and the manual of your meter if you already have a meter.

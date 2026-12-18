@@ -64,7 +64,7 @@ export function homePage(lang, { steps }) {
   const root = id ? '../' : '';
   const book = `${root}handbook/${id ? 'id/' : ''}`;
   const way = (target) => (/^(pair)$/.test(target) ? `${root}pair/` : `${book}${target}`);
-  const other = `<a class="lang" href="${id ? '../' : 'id/'}" hreflang="${id ? 'en' : 'id'}" lang="${id ? 'en' : 'id'}">${COPY[id ? 'en' : 'id'].lang}</a>`;
+  const other = `<a class="lang" href="${id ? '../' : 'id/'}" hreflang="${id ? 'en' : 'id'}" lang="${id ? 'en' : 'id'}">${c.lang}</a>`;
   const list = steps.map((s) => `<li><a href="${book}${s.file}">${esc(s.title.replace(/^[^:]+\d+:\s*/, ''))}</a></li>`).join('');
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -91,14 +91,14 @@ ${header({ root, lang, current: 'home', extra: other })}
 const HOME_CSS = `
 .wrap { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
 .hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 56px; }
-.hero h1 { font-size: clamp(2.3rem, 5.2vw, 3.7rem); line-height: 1.06; letter-spacing: -0.035em; margin: 0 0 20px; font-weight: 720; max-width: 14ch; }
+.hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.2rem); line-height: 1.1; letter-spacing: -0.028em; margin: 0 0 18px; font-weight: 600; max-width: 16ch; }
 .lead { font-size: 1.15rem; line-height: 1.6; color: var(--muted); max-width: 54ch; margin: 0 0 30px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .device { margin: 0; justify-self: center; padding: 12px; border-radius: 34px; background: linear-gradient(160deg, #2b323b, #0f1317); box-shadow: var(--shadow), 0 30px 60px rgb(0 0 0 / 18%); }
 .device img { display: block; width: min(100%, 270px); height: auto; border-radius: 24px; }
 .wrap > .callout { margin: 0 auto 64px; }
 .build { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; padding-top: 24px; padding-bottom: 72px; }
-h2 { font-size: 1.7rem; margin: 0 0 12px; }
+h2 { font-size: 1.4rem; margin: 0 0 12px; }
 .build p { color: var(--muted); max-width: 46ch; margin: 0; }
 .steps { margin: 0; padding: 0; list-style: none; counter-reset: s; border-top: 1px solid var(--line); }
 .steps li { counter-increment: s; border-bottom: 1px solid var(--line); }

@@ -20,7 +20,7 @@ Addresses it answers: `POST /v1/hello`, `POST /v1/readings`, `GET /` (dashboard)
 
 A reading with `ts > 0` is stored once per (`id`, `ts`), and a repeat is **accepted and ignored**, so the device may safely send again after a restart. Readings with `ts` 0 are always stored.
 
-> The test server can lose data if it stops between answering and writing to disk. A real server should write first and answer after.
+The test server can lose data if it stops between answering and writing to disk. A real server should write first and answer after.
 
 ## Pairing page (`app/`)
 

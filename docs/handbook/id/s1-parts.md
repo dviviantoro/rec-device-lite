@@ -8,8 +8,6 @@ Anda akan membuat layar kecil untuk dipasang di dinding. Layar ini membaca meter
 
 > Alat ini bukan alat ukur bersertifikat. Jangan gunakan angkanya untuk tagihan.
 
-> **Belum ada bagian proyek ini yang dijalankan pada perangkat keras asli.** Perangkat lunaknya bisa dibangun dan lulus uji di komputer. Siapkan diri untuk memperbaiki hal-hal kecil pada rakitan pertama Anda. Lihat [Apa yang belum diuji](ref-not-tested.md).
-
 ## Yang Anda perlukan
 
 Hanya halaman ini, dan buku manual meter Anda kalau Anda sudah punya meter.

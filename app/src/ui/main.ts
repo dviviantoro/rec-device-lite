@@ -51,7 +51,7 @@ function go(step: number, notice: State['notice'] = null) {
 
 function frame(...body: Node[]): void {
   root.replaceChildren(
-    h('header', {}, h('h1', {}, '⚡ REC pairing'), S.mock ? h('span', { class: 'pill' }, 'simulated device') : null,
+    h('header', {}, h('h1', {}, 'REC pairing'), S.mock ? h('span', { class: 'pill' }, 'simulated device') : null,
       S.deviceName ? h('span', { class: 'sub' }, S.deviceName) : null),
     h('div', { class: 'steps' }, ...STEPS.map((_, i) => h('i', { class: i < S.step ? 'done' : i === S.step ? 'now' : '' }))),
     ...body,

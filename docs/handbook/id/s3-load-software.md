@@ -19,7 +19,7 @@ Perangkat lunak di dalam alat disebut **firmware**. Papan ESP32 baru belum punya
 
 Halaman web hanya memasang perangkat lunak untuk meter **asli**. Sebelum meter tersambung, layar menampilkan **Meter tidak merespons**. Itu wajar. Anda tetap bisa mengerjakan langkah 4 dan 5.
 
-> Kedua cara ini belum pernah dicoba pada papan asli. Kalau halaman web gagal, pakai cara A dan catat pesan dari halaman itu.
+Kedua cara ini belum pernah dicoba pada papan asli. Kalau halaman web gagal, pakai cara A dan catat pesan dari halaman itu.
 
 ### Cara A: dengan PlatformIO, memakai meter tiruan
 

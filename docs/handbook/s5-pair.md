@@ -2,7 +2,7 @@
 
 **Pairing** means giving the screen its Wi-Fi password, server address, key and meter settings. You do it from a web page on your phone, over **Bluetooth**. You never type on the screen itself.
 
-> Pairing has not been tried between the web page and a real board. Keep the serial log from step 3 open the first time.
+Pairing has not been tried between the web page and a real board. Keep the serial log from step 3 open the first time.
 
 ## What you need
 
@@ -27,7 +27,7 @@ On the phone, open <https://dviviantoro.github.io/rec-device-lite/pair/> in Chro
 
 Instead of typing the code, you can paste the text the QR code contains into the same box.
 
-> The screen says "Open the app, tap Add device, scan this code". The web page has no "Add device" button. Type the code and tap **Find my device** instead.
+The screen says "Open the app, tap Add device, scan this code". The web page has no "Add device" button. Type the code and tap **Find my device** instead.
 
 <img src="../screens/app-1-connect.png" width="200" alt="The connect screen of the pairing page">
 

@@ -53,4 +53,4 @@ Setelah Wi-Fi tersambung, alat mengirim `POST {url}/hello` yang sama dengan yang
 
 Jaga kedua ujungnya tetap sama: `src/prov.cpp`, `app/src/rec/client.ts` dan `app/src/rec/validate.ts` (yang menyalin batas-batas milik alat). `app/test/sec1.interop.test.ts` dan `app/test/flow.test.ts` gagal kalau halaman diubah dengan cara yang merusaknya.
 
-> Kedua uji itu tidak berjalan terhadap firmware asli. Pairing asli yang pertama adalah ujian sebenarnya.
+Kedua uji itu tidak berjalan terhadap firmware asli. Pairing asli yang pertama adalah ujian sebenarnya.

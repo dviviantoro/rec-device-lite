@@ -2,8 +2,6 @@
 
 Hanya untuk jalur A. Lakukan sebelum papan menyentuh layar atau meter Anda.
 
-> Papan ini belum pernah dibuat atau diuji. Lewat pemeriksaan inilah Anda tahu apakah papan Anda bekerja.
-
 ## Yang Anda perlukan
 
 - Papan antarmuka yang baru.

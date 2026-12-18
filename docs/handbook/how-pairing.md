@@ -53,4 +53,4 @@ After Wi-Fi connects, the device sends the same `POST {url}/hello` that the send
 
 Keep both ends the same: `src/prov.cpp`, `app/src/rec/client.ts` and `app/src/rec/validate.ts` (which copies the device's limits). `app/test/sec1.interop.test.ts` and `app/test/flow.test.ts` fail if the page changes in a way that breaks them.
 
-> Neither test runs against the real firmware. The first real pairing is the real test.
+Neither test runs against the real firmware. The first real pairing is the real test.

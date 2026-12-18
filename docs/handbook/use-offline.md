@@ -28,9 +28,9 @@ Sending the backlog is quick: up to 160 readings at each interval, so a full sto
 
 ## What can still be lost
 
-> A power cut loses the last few readings. They are written to memory in groups of 10, or after 2 minutes. A power cut usually stops the meter too.
+A power cut loses the last few readings. They are written to memory in groups of 10, or after 2 minutes. A power cut usually stops the meter too.
 
-> Readings taken before the device knows the time are kept back, never sent with a wrong time. When the device gets the time, they are given their real time and sent. If power is lost again before that, they are lost. The serial log says how many.
+Readings taken before the device knows the time are kept back, never sent with a wrong time. When the device gets the time, they are given their real time and sent. If power is lost again before that, they are lost. The serial log says how many.
 
 - An outage longer than about a week loses the oldest part.
 - If the server answers `400`, `413` or `422`, the device throws that group of readings away, so it cannot block the rest. A good server never does this to good data.
@@ -47,6 +47,6 @@ After a power cut or a lost answer, the device may send a group a second time. T
 4. Start the server again.
 5. Within about a minute the light is green, the number is 0, and the dashboard graph has no gap.
 
-> The device's real memory has not been tested. The computer tests cover the order of readings, restarts, power cuts during writing, a full store, low space and a late clock. After your first hours offline, look at the numbers on **Device info**.
+The device's real memory has not been tested. The computer tests cover the order of readings, restarts, power cuts during writing, a full store, low space and a late clock. After your first hours offline, look at the numbers on **Device info**.
 
 For how it works inside, see [the firmware chapter](how-firmware.md#the-offline-queue).

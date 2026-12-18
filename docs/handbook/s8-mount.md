@@ -1,6 +1,6 @@
 # Step 8: Mount it and do a final check
 
-> No box has been designed for this project. These are rules for choosing and wiring one.
+No box has been designed for this project. These are rules for choosing and wiring one.
 
 > **Mains electricity can kill.** Path B: Put the PZEM and its mains terminals in an insulated box, with a fuse, so nobody can touch a live part. Work on it only with the mains off.
 

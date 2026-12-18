@@ -28,9 +28,9 @@ Pengiriman tumpukan data berlangsung cepat: sampai 160 data pada setiap jeda, ja
 
 ## Yang masih bisa hilang
 
-> Listrik padam menghilangkan beberapa data terakhir. Data ditulis ke memori per 10 data, atau setelah 2 menit. Listrik padam biasanya juga mematikan meternya.
+Listrik padam menghilangkan beberapa data terakhir. Data ditulis ke memori per 10 data, atau setelah 2 menit. Listrik padam biasanya juga mematikan meternya.
 
-> Data yang diambil sebelum alat tahu waktu akan ditahan, tidak pernah dikirim dengan waktu yang salah. Saat alat mendapat waktu, data itu diberi waktu sebenarnya lalu dikirim. Kalau listrik padam lagi sebelum itu, datanya hilang. Log serial menyebutkan berapa banyak.
+Data yang diambil sebelum alat tahu waktu akan ditahan, tidak pernah dikirim dengan waktu yang salah. Saat alat mendapat waktu, data itu diberi waktu sebenarnya lalu dikirim. Kalau listrik padam lagi sebelum itu, datanya hilang. Log serial menyebutkan berapa banyak.
 
 - Gangguan lebih lama dari kira-kira seminggu menghilangkan bagian yang paling lama.
 - Kalau server menjawab `400`, `413` atau `422`, alat membuang kelompok data itu, supaya tidak menghalangi yang lain. Server yang baik tidak pernah melakukan ini pada data yang benar.
@@ -47,6 +47,6 @@ Setelah listrik padam atau jawaban yang hilang, alat bisa mengirim satu kelompok
 4. Jalankan server lagi.
 5. Dalam kira-kira satu menit lampu hijau, angkanya 0, dan grafik dasbor tidak berlubang.
 
-> Memori alat yang sebenarnya belum pernah diuji. Uji di komputer mencakup urutan data, penyalaan ulang, listrik padam saat menulis, simpanan penuh, ruang sempit dan jam yang terlambat. Setelah beberapa jam pertama offline, lihat angka pada **Info perangkat**.
+Memori alat yang sebenarnya belum pernah diuji. Uji di komputer mencakup urutan data, penyalaan ulang, listrik padam saat menulis, simpanan penuh, ruang sempit dan jam yang terlambat. Setelah beberapa jam pertama offline, lihat angka pada **Info perangkat**.
 
 Untuk cara kerjanya di dalam, lihat [bab firmware](how-firmware.md#antrean-offline).

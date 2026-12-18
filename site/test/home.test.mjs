@@ -45,3 +45,10 @@ test('home.css carries the shared theme and the page styles', () => {
   assert.match(css, /--accent:/);
   assert.match(css, /\.hero/);
 });
+
+test('the language link names the other language, on both home pages', () => {
+  const en = homePage('en', { steps: steps('Step') });
+  const id = homePage('id', { steps: steps('Langkah') });
+  assert.match(en, /<a class="lang" href="id\/"[^>]*>Bahasa Indonesia<\/a>/);
+  assert.match(id, /<a class="lang" href="\.\.\/"[^>]*>English<\/a>/);
+});

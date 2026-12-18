@@ -14,6 +14,7 @@ import { load, checkLinks, checkMissing, checkParity, isExternal, plain, slugger
 
 const REPO = 'https://github.com/dviviantoro/rec-device-lite/blob/main/';
 
+const SHOWN = 2; // pictures shown open on a page; the rest are folded
 const WIDE = 600; // pictures at least this many pixels wide are not shrunk (the 520 px board renders are)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const outName = (file) => file.replace(/\.md$/, '.html');
@@ -42,6 +43,8 @@ function render(d, docs, { root, repoRoot, book, langs, assets }) {
         else url = REPO + toPosix(path.relative(repoRoot, target)) + (anchor ? `#${anchor}` : '');
       }
     }
+    // Addresses on the reader's own computer cannot open from a public page: show them to type, not to click.
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)\b/.test(url)) return `<code>${esc(plain(tokens))}</code>`;
     const ext = isExternal(url) ? ' rel="noopener"' : '';
     return `<a href="${esc(url)}"${title ? ` title="${esc(title)}"` : ''}${ext}>${this.parser.parseInline(tokens)}</a>`;
   };
@@ -61,6 +64,7 @@ function render(d, docs, { root, repoRoot, book, langs, assets }) {
   // Markdown pictures and raw <img> tags alike: copy the file into the site and point at the copy.
   // A wide picture (a drawing, the circuit board) cannot be read shrunk to a phone, so it keeps its size in a box
   // that scrolls, and a tap opens it on its own.
+  let shots = 0;
   const body = marked.parser(marked.lexer(d.md), { renderer: r }).replace(/<img\b[^>]*>/g, (tag) => {
     const src = tag.match(/\bsrc="([^"]*)"/)?.[1];
     if (!src || isExternal(src)) return tag;
@@ -69,22 +73,30 @@ function render(d, docs, { root, repoRoot, book, langs, assets }) {
     assets.add(file);
     const url = `${up}assets/${encodeURI(toPosix(path.relative(repoRoot, file)))}`;
     const copy = tag.replace(/(\bsrc=")[^"]*"/, (all, a) => `${a}${url}"`);
-    return Number(tag.match(/\bwidth="(\d+)"/)?.[1]) >= WIDE ? `<span class="wide"><a href="${url}">${copy}</a></span>` : copy;
-  });
+    const pic = Number(tag.match(/\bwidth="(\d+)"/)?.[1]) >= WIDE ? `<span class="wide"><a href="${url}">${copy}</a></span>` : copy;
+    // The first two pictures of a page show. The others open from a line of text, so a page stays short.
+    if (++shots <= SHOWN) return pic;
+    const alt = tag.match(/\balt="([^"]*)"/)?.[1];
+    return `<details class="shot"><summary>${esc(lang.t.shot)}${alt ? `: ${alt}` : ''}</summary>${pic}</details>`;
+  }).replace(/<p>(<details class="shot">.*?<\/details>)<\/p>/gs, '$1');
 
   const order = book.map((c) => docs.get(toPosix(path.join(lang.dir, c.file))));
   const i = order.indexOf(d);
   const prev = order[i - 1], next = order[i + 1];
-  let nav = '';
+  // One folded group per part of the book. The group of the page you are reading is open.
+  const groups = [];
   for (const c of order) {
-    if (c.part) nav += `<div class="part">${esc(c.part[lang.code] ?? c.part.en)}</div>`;
-    nav += `<a href="${from(dir, outName(c.file))}"${c === d ? ' class="here" aria-current="page"' : ''}>${esc(c.title)}</a>`;
+    if (c.part || !groups.length) groups.push({ name: c.part ? (c.part[lang.code] ?? c.part.en) : '', items: [] });
+    groups.at(-1).items.push(c);
   }
+  const nav = groups.map((g) => {
+    const links = g.items.map((c) => `<a href="${from(dir, outName(c.file))}"${c === d ? ' class="here" aria-current="page"' : ''}>${esc(c.title)}</a>`).join('');
+    return g.name ? `<details class="part"${g.items.includes(d) ? ' open' : ''}><summary>${esc(g.name)}</summary>${links}</details>` : links;
+  }).join('');
   const others = langs.filter((l) => l !== lang).map((l) => {
     const twin = toPosix(path.join(l.dir, path.posix.basename(d.file)));
     return docs.has(twin) ? `<a class="lang" href="${from(dir, outName(twin))}" hreflang="${l.code}" lang="${l.code}">${esc(l.t.name)}</a>` : '';
   }).join('');
-  const toc = d.headings.filter((h) => h.depth === 2).map((h) => `<a href="#${h.id}">${esc(h.text)}</a>`).join('');
   return `<!doctype html>
 <html lang="${lang.code}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(d.title)} - ${esc(lang.t.brand)}</title><link rel="stylesheet" href="${up}handbook.css"></head>
@@ -94,57 +106,57 @@ ${siteHeader({ root: `${up}../`, lang: lang.code, current: 'handbook', extra: `<
 <nav class="side" id="chapters" aria-label="${esc(lang.t.chapters)}">${nav}</nav>
 <main id="main">
 <article>${body}</article>
-${toc ? `<aside class="toc"><b>${esc(lang.t.toc)}</b>${toc}</aside>` : ''}
 <footer class="pager">${prev ? `<a href="${from(dir, outName(prev.file))}">&larr; ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a href="${from(dir, outName(next.file))}">${esc(next.title)} &rarr;</a>` : '<span></span>'}</footer>
 </main></div></body></html>
 `;
 }
 
 const CSS = fs.readFileSync(new URL('../../site/theme.css', import.meta.url), 'utf8') + `
-body { font-size: 16.5px; line-height: 1.7; }
-.layout { display: flex; max-width: 1280px; margin: 0 auto; }
-.side { width: 280px; flex: none; padding: 24px 14px 40px 20px; font-size: 14.5px; position: sticky; top: 56px; align-self: flex-start; max-height: calc(100vh - 56px); overflow: auto; }
-.side a { display: block; padding: 5px 12px; margin-left: -2px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; line-height: 1.4; }
+body { font-size: 16px; line-height: 1.7; }
+.layout { display: flex; max-width: 1120px; margin: 0 auto; }
+.side { width: 264px; flex: none; padding: 24px 12px 40px 20px; font-size: 14.5px; position: sticky; top: 56px; align-self: flex-start; max-height: calc(100vh - 56px); overflow: auto; }
+.side a { display: block; padding: 5px 12px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; line-height: 1.4; }
 .side a:hover { color: var(--ink); }
-.side a.here { color: var(--ink); font-weight: 600; border-left-color: var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
-.side .part { margin: 22px 12px 6px; font-size: 13px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
-.side .part:first-child { margin-top: 0; }
-main { flex: 1; min-width: 0; padding: 28px 40px 80px; display: grid; grid-template-columns: minmax(0, 760px) 190px; column-gap: 48px; align-content: start; }
-article { grid-column: 1; min-width: 0; }
-.toc { grid-column: 2; grid-row: 1; position: sticky; top: 76px; align-self: start; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; padding-left: 14px; border-left: 1px solid var(--line); }
-.toc b { color: var(--ink); font-size: 13px; margin-bottom: 6px; }
-.toc a { color: var(--muted); text-decoration: none; padding: 2px 0; line-height: 1.4; }
-.toc a:hover { color: var(--ink); }
-.pager { grid-column: 1; }
-h1 { font-size: clamp(2rem, 4vw, 2.6rem); font-weight: 720; letter-spacing: -0.03em; margin: 4px 0 18px; }
-h2 { font-size: 1.55rem; margin: 2.4em 0 0.5em; font-weight: 680; }
-h3 { font-size: 1.15rem; margin: 1.9em 0 0.4em; font-weight: 650; }
+.side a.here { color: var(--ink); font-weight: 600; border-left-color: var(--accent); }
+.side details.part { margin: 0 0 4px; }
+.side summary { cursor: pointer; padding: 6px 12px; font-weight: 600; color: var(--ink); list-style: none; display: flex; justify-content: space-between; align-items: center; border-radius: 6px; }
+.side summary::-webkit-details-marker { display: none; }
+.side summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
+.side details[open] > summary::after { transform: rotate(-135deg); }
+.side summary:hover { background: var(--surface-2); }
+main { flex: 1; min-width: 0; padding: 28px 40px 80px; max-width: 840px; }
+article { min-width: 0; }
+h1 { font-size: clamp(1.8rem, 3.4vw, 2.2rem); margin: 4px 0 16px; }
+h2 { font-size: 1.32rem; margin: 2.2em 0 0.5em; }
+h3 { font-size: 1.08rem; margin: 1.7em 0 0.4em; }
 h2, h3 { scroll-margin-top: 76px; }
 .anchor { margin-left: 8px; font-weight: 400; text-decoration: none; opacity: 0; font-size: .8em; }
 h2:hover .anchor, h3:hover .anchor, .anchor:focus { opacity: .7; }
 article > p, article > ul, article > ol { max-width: 68ch; }
-article > p:first-of-type { font-size: 1.1rem; color: var(--muted); }
+article > p:first-of-type { font-size: 1.08rem; color: var(--muted); }
 li { margin: 0.25em 0; }
 code { background: var(--surface-2); padding: 1px 6px; border-radius: 5px; font-size: .88em; }
 pre { background: var(--surface); border: 1px solid var(--line); padding: 14px 16px; border-radius: var(--radius-sm); overflow: auto; line-height: 1.5; }
 pre code { background: none; padding: 0; font-size: 13.5px; }
-.tablewrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.tablewrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 table { border-collapse: collapse; font-size: 14.5px; width: 100%; }
 th, td { padding: 9px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-th { background: var(--surface-2); font-weight: 650; white-space: nowrap; }
+th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
 tr:last-child td { border-bottom: 0; }
-img { max-width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+img { max-width: min(100%, 300px); height: auto; border-radius: var(--radius-sm); border: 1px solid var(--line); }
 .wide { display: block; overflow-x: auto; }
 .wide img { max-width: none; }
+details.shot { margin: 10px 0; }
+details.shot summary { cursor: pointer; color: var(--link); font-size: 14.5px; width: fit-content; }
+details.shot[open] summary { margin-bottom: 8px; }
 article > table, article > table tbody { display: block; }
 article > table tr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 14px; }
 article > table td { border: 0; padding: 4px 0; }
-.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 56px; }
-.pager a { flex: 1; max-width: 50%; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; line-height: 1.4; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); }
+.pager a { flex: 1; max-width: 50%; padding: 6px 0; color: var(--link); text-decoration: none; font-weight: 600; line-height: 1.4; }
 .pager a:last-child:not(:first-child) { text-align: right; }
-.pager a:hover { border-color: var(--accent); }
+.pager a:hover { text-decoration: underline; }
 .site-header .menu { display: none; }
-@media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } .toc { display: none; } }
 @media (max-width: 820px) {
   .layout { flex-direction: column; }
   .side { order: 2; width: auto; position: static; max-height: none; border-top: 1px solid var(--line); scroll-margin-top: 64px; padding: 20px 18px 40px; }
