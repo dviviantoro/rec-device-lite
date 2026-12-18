@@ -41,6 +41,17 @@ Baca ini sebelum mempercayakan proyek ini untuk hal yang sungguhan.
 | Pancaran radio, lonjakan, sengatan statis, suhu | belum diuji |
 | Kecepatan di atas 38400 baud | belum dicek |
 
+## Papan modular dan kotak cetak
+
+[Papan modular](../../../hardware/rec-modular/README.md) lulus pemeriksaan KiCad yang sama dan **belum pernah diproduksi**. [Kotaknya](../../../hardware/enclosure/README.md) **belum pernah dicetak**.
+
+| Celah | Yang harus dilakukan |
+|---|---|
+| Keselamatan listrik PLN pada papan modular dan kotaknya | minta orang yang berkompeten memeriksa keduanya sebelum 220 V disambungkan |
+| Seluruh rangkaian papan modular | ikuti langkah penyalaan pertama di halamannya |
+| Ukuran layar, PZEM dan modul RS-485 | ukur punya Anda, dan cetak tutup kotaknya dulu |
+| Panas di dalam kotak tertutup | jalankan dulu dalam keadaan terbuka dan rasakan seberapa hangat catu dayanya |
+
 ## Dugaan di dalam profil meter
 
 Belum ada yang dicek pada meter. Nilai yang mustahil ditolak dan muncul sebagai gangguan meter, tetapi dugaan yang salah masih bisa menghasilkan angka salah yang terlihat masuk akal. Bandingkan dengan tampilan meternya.

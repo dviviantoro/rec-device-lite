@@ -1,0 +1,19 @@
+(version 1)
+
+# Mains to anything else: 8 mm through the air and over the board surface.
+(rule "mains to low voltage clearance"
+  (condition "A.NetClass == 'Mains' && B.NetClass != 'Mains'")
+  (constraint clearance (min 8.0mm)))
+
+(rule "mains to low voltage creepage"
+  (condition "A.NetClass == 'Mains' && B.NetClass != 'Mains' && B.NetName != ''")
+  (constraint creepage (min 8.0mm)))
+
+(rule "live to neutral"
+  (condition "A.NetClass == 'Mains' && B.NetClass == 'Mains' && A.NetName != B.NetName")
+  (constraint clearance (min 3.0mm)))
+
+# An isolated RS-485 module keeps the bus apart from the logic; the carrier must not undo that.
+(rule "bus to logic"
+  (condition "A.NetClass == 'Bus' && B.NetClass != 'Bus' && B.NetClass != 'Mains' && B.NetName != ''")
+  (constraint clearance (min 3.0mm)))

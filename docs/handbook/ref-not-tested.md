@@ -41,6 +41,17 @@ The [interface board](s2-order-board.md) passes KiCad's electrical and design ru
 | Radio emissions, surge, static shocks, temperature | not tested |
 | Speeds above 38400 baud | not checked |
 
+## The modular board and the printed boxes
+
+The [modular carrier board](../../hardware/rec-modular/README.md) passes the same KiCad checks and **has never been manufactured**. The [boxes](../../hardware/enclosure/README.md) **have never been printed**.
+
+| Gap | What to do |
+|---|---|
+| Mains safety of the modular board and its box | have a qualified person check both before 220 V is connected |
+| The whole circuit of the modular board | follow the first power-up steps on its page |
+| Sizes of the display, the PZEM and the RS-485 module | measure yours, and print the box lid first |
+| Heat inside a closed box | run it open first and feel how warm the supply gets |
+
 ## Guesses inside the meter profiles
 
 None has been checked on a meter. Impossible values are rejected and show as a meter fault, but a wrong guess can still give believable, wrong numbers. Compare with the meter's display.

@@ -1,6 +1,6 @@
 # Step 8: Mount it and do a final check
 
-No box has been designed for this project. These are rules for choosing and wiring one.
+You can print a box or buy one. There is a [printable design](../../hardware/enclosure/README.md) for the interface board and screen. **It has not been printed yet.** These rules hold for any box.
 
 > **Mains electricity can kill.** Path B: Put the PZEM and its mains terminals in an insulated box, with a fuse, so nobody can touch a live part. Work on it only with the mains off.
 
@@ -12,6 +12,8 @@ No box has been designed for this project. These are rules for choosing and wiri
 - A screwdriver.
 
 The interface board measures 96 x 64 mm. Its four holes are 4 mm in from each corner. The [3D model](../../hardware/rec-modbus/rec-modbus.step) helps you check the fit before you buy a box.
+
+There is also a [modular carrier board](../../hardware/rec-modular/README.md) built from ready-made modules, with its own printable box. It takes 220 V directly and has never been built: read its page first.
 
 ## Do this
 

@@ -243,6 +243,14 @@ The display, touch and LED pins come from the sibling project `washable-node`, w
 
 <img src="hardware/rec-modbus/img/3d-angle.png" width="600" alt="3D view of the interface board">
 
+[hardware/rec-modular/](hardware/rec-modular/) is a second version for hand assembly from **modules sold in Indonesia**: a Hi-Link 220 V supply, a TTL to RS-485 module or a PZEM-004T on the board, and through-hole parts. It carries mains voltage, and **it has not been manufactured, tested or safety checked.**
+
+<img src="hardware/rec-modular/img/3d-angle.png" width="420" alt="3D view of the modular carrier board">
+
+[hardware/enclosure/](hardware/enclosure/) has a 3D-printable wall case for each of the two boards. **Neither has been printed.**
+
+<img src="hardware/enclosure/img/rec-modular-exploded.png" width="420" alt="The case for the modular board, opened up">
+
 ### Wiring the PZEM
 
 ```
@@ -575,6 +583,8 @@ tools/                    host-side tests for the meter profiles (make -C tools 
 server/                   test server: device API, dashboard, serves the web app (Node, no dependencies)
 app/                      pairing web app (Vite + TypeScript, Web Bluetooth), simulated device, tests
 hardware/rec-modbus/      KiCad design of the 24 V isolated RS-485 interface board (not yet built)
+hardware/rec-modular/     KiCad design of the 220 V carrier for ready-made modules (not yet built)
+hardware/enclosure/       3D-printable cases for both boards (not yet printed)
 docs/screens/            UI screenshots used by this README (copied from sim/out)
 docs/power-meter-research.md   industrial meter registers and decisions
 ```

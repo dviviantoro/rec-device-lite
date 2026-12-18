@@ -1,0 +1,25 @@
+Group,Designator,Qty,What to buy,Search words (Tokopedia / Shopee)
+Module,-,1,ESP32-3248S035C display board (capacitive touch),ESP32-3248S035C
+Module,PS1,1,Hi-Link HLK-5M05 AC-DC 220V to 5V 1A. Buy from a seller with real Hi-Link stock,HLK-5M05
+Module,M1 M2,1,"TTL to RS-485 module with AUTOMATIC flow control, 3.3 V capable; isolated type preferred",modul TTL to RS485 auto flow control isolated
+Module,-,1,PZEM-004T v3.0 with 100 A split-core CT (skip for RS-485 meters only),PZEM-004T V3 100A split CT
+IC,U1,1,"LD1117V33 / LD33V 3.3 V regulator, TO-220",LD33V TO-220
+Protection,F1,1,"PCB fuse holder 5x20 mm with cover, 22.5 mm pin spacing",fuse holder PCB 5x20 tutup
+Protection,F1,2,Glass fuse 5x20 mm 1 A 250 V SLOW BLOW (one spare),sekring 5x20 1A 250V slow blow
+Protection,RV1,1,Varistor 10D561K,varistor 10D561K
+Connector,J1 J2,2,"Screw terminal 2 pole, 7.5 mm pitch, 300 V",terminal block KF128 7.5mm 2P
+Connector,J3,1,"Screw terminal 4 pole, 5.0 mm pitch",terminal block KF301 5mm 4P
+Connector,J5,1,"Screw terminal 3 pole, 5.0 mm pitch",terminal block KF301 5mm 3P
+Connector,J4,1,JST XH 2.54 4 pin header and a matching 4 wire cable,konektor XH2.54 4P kabel
+Connector,M1 M2,1,"Female header 2.54 mm, single row (cut to 4 and 3)",female header 2.54 1x40
+Connector,JP1 JP2 JP3 JP4,1,Male header 2.54 mm and 5 jumper caps,pin header 2.54 jumper cap
+Passive,R1,1,Resistor 22k 1/4 W 1%,resistor 22K 1/4W metal film
+Passive,R2,1,Resistor 39k 1/4 W 1%,resistor 39K 1/4W metal film
+Passive,R3,1,Resistor 10k 1/4 W,resistor 10K 1/4W
+Passive,R4,1,Resistor 120 ohm 1/4 W,resistor 120R 1/4W
+Passive,R5,1,Resistor 1k 1/4 W,resistor 1K 1/4W
+Passive,R6,1,Resistor 470 ohm 1/4 W,resistor 470R 1/4W
+Passive,C1,1,"Electrolytic 470 uF 16 V, 8 mm can",elco 470uF 16V
+Passive,C4,1,"Electrolytic 10 uF 16 V, 5 mm can",elco 10uF 16V
+Passive,C2 C3 C5,3,"Ceramic disc 100 nF, 5 mm pitch",kapasitor keramik 100nF 104
+Passive,D1,1,LED 3 mm green,LED 3mm hijau

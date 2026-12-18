@@ -1,6 +1,6 @@
 # Langkah 8: Pasang di kotak dan periksa akhir
 
-Belum ada desain kotak untuk proyek ini. Berikut aturan untuk memilih dan memasang kotak sendiri.
+Anda bisa mencetak kotak atau membelinya. Ada [desain yang bisa dicetak](../../../hardware/enclosure/README.md) untuk papan antarmuka dan layar. **Desain itu belum pernah dicetak.** Aturan berikut berlaku untuk kotak apa pun.
 
 > **Listrik PLN bisa membunuh.** Jalur B: Masukkan PZEM dan terminal listrik PLN-nya ke dalam kotak berisolasi, dengan sekring, supaya tidak ada bagian bertegangan yang bisa tersentuh. Kerjakan hanya saat listrik mati.
 
@@ -12,6 +12,8 @@ Belum ada desain kotak untuk proyek ini. Berikut aturan untuk memilih dan memasa
 - Obeng.
 
 Papan antarmuka berukuran 96 x 64 mm. Keempat lubangnya berjarak 4 mm dari tiap sudut. [Model 3D](../../../hardware/rec-modbus/rec-modbus.step) membantu Anda memeriksa kecocokan sebelum membeli kotak.
+
+Ada juga [papan modular](../../../hardware/rec-modular/README.md) yang disusun dari modul siap pakai, dengan kotak cetaknya sendiri. Papan itu menerima 220 V langsung dan belum pernah dibuat: baca halamannya dulu.
 
 ## Lakukan ini
 

@@ -1,0 +1,7 @@
+work/
+gen/__pycache__/
+gen/uuids.json
+*.kicad_prl
+*-backups/
+*.lck
+fp-info-cache
